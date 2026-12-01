@@ -1,3 +1,5 @@
+using OpenQA.Selenium;
+
 // ReSharper disable CheckNamespace
 namespace Ravelaso.UiPath.Selenium.Core;
 
@@ -69,5 +71,115 @@ public class BrowserOptions
     /// the driver connects to the already-running browser.
     /// </summary>
     public string? DebuggerAddress { get; set; }
+
+    // --- Profile / session (additive) ---
+
+    /// <summary>
+    /// User data directory to launch against. Must be a non-default directory for
+    /// remote debugging to work on Chromium 136+. When null, a temporary directory
+    /// is created. Default: null.
+    /// </summary>
+    public string? UserDataDir { get; set; }
+
+    /// <summary>
+    /// Copy extensions from the source profile into <see cref="UserDataDir"/> before launch.
+    /// Source defaults to the current user's default profile for the selected browser;
+    /// override with <see cref="SourceUserDataDir"/>. Default: false.
+    /// </summary>
+    public bool CopyExtensions { get; set; }
+
+    /// <summary>
+    /// Source user data directory to copy extensions from. When null, the default
+    /// profile for the selected browser is used. Default: null.
+    /// </summary>
+    public string? SourceUserDataDir { get; set; }
+
+    /// <summary>
+    /// Launch in incognito mode. Default: false.
+    /// </summary>
+    public bool Incognito { get; set; }
+
+    // --- Network / security (additive) ---
+
+    /// <summary>
+    /// Proxy server (e.g. "http://host:port"). Default: null (no proxy).
+    /// </summary>
+    public string? Proxy { get; set; }
+
+    /// <summary>
+    /// Comma-separated proxy bypass list. Default: null.
+    /// </summary>
+    public string? ProxyBypassList { get; set; }
+
+    /// <summary>
+    /// Accept insecure (self-signed) certificates. Default: false.
+    /// </summary>
+    public bool AcceptInsecureCertificates { get; set; }
+
+    /// <summary>
+    /// Disable web security (CORS). Default: false.
+    /// </summary>
+    public bool DisableWebSecurity { get; set; }
+
+    /// <summary>
+    /// Ignore certificate errors. Default: false.
+    /// </summary>
+    public bool IgnoreCertificateErrors { get; set; }
+
+    // --- Runtime / performance (additive) ---
+
+    /// <summary>
+    /// Disable GPU hardware acceleration. Default: false.
+    /// </summary>
+    public bool DisableGpu { get; set; }
+
+    /// <summary>
+    /// Disable the sandbox. Default: false.
+    /// </summary>
+    public bool NoSandbox { get; set; }
+
+    /// <summary>
+    /// Disable extensions. Default: false.
+    /// </summary>
+    public bool DisableExtensions { get; set; }
+
+    /// <summary>
+    /// Override the User-Agent string. Default: null.
+    /// </summary>
+    public string? UserAgent { get; set; }
+
+    // --- Launch (additive) ---
+
+    /// <summary>
+    /// Remote debugging port for <see cref="BrowserLauncher"/>. Default: null (9222).
+    /// </summary>
+    public int? RemoteDebuggingPort { get; set; }
+
+    /// <summary>
+    /// Timeout waiting for the debug port to become available. Default: 10 seconds.
+    /// </summary>
+    public TimeSpan LaunchTimeout { get; set; } = TimeSpan.FromSeconds(10);
+
+    /// <summary>
+    /// Window position as "x,y". Default: null (browser default).
+    /// </summary>
+    public string? WindowPosition { get; set; }
+
+    /// <summary>
+    /// Start maximized on launch. Default: false (use <see cref="Maximize"/> for driver-level maximize).
+    /// </summary>
+    public bool StartMaximized { get; set; }
+
+    // --- Selenium-level (additive) ---
+
+    /// <summary>
+    /// Page load strategy. Default: null (browser default).
+    /// </summary>
+    public PageLoadStrategy? PageLoadStrategy { get; set; }
+
+    /// <summary>
+    /// Unhandled prompt behavior. Default: null (browser default).
+    /// </summary>
+    public UnhandledPromptBehavior? UnhandledPromptBehavior { get; set; }
 
 }

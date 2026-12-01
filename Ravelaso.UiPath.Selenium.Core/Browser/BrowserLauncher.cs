@@ -34,12 +34,29 @@ public static class BrowserLauncher
         if (string.IsNullOrWhiteSpace(executable) || !File.Exists(executable))
             throw new FileNotFoundException("Could not find the browser executable.", executable);
 
-        var userDataDir = Path.Combine(Path.GetTempPath(), "RavelasoBrowserDebug", port.ToString());
+        var debugPort = options.RemoteDebuggingPort ?? port;
+
+        var userDataDir = string.IsNullOrWhiteSpace(options.UserDataDir)
+            ? Path.Combine(Path.GetTempPath(), "RavelasoBrowserDebug", debugPort.ToString())
+            : options.UserDataDir!;
+
         Directory.CreateDirectory(userDataDir);
+
+        if (options.CopyExtensions)
+        {
+            var sourceRoot = options.SourceUserDataDir
+                ?? ProfileCloner.GetDefaultUserDataDir(options.WebBrowser);
+            if (sourceRoot is not null)
+            {
+                Console.WriteLine($"Cloning extensions from {sourceRoot} to {userDataDir}...");
+                ProfileCloner.CloneExtensions(sourceRoot, userDataDir);
+                Console.WriteLine("Cloning completed.");
+            }
+        }
 
         var arguments = new List<string>
         {
-            $"--remote-debugging-port={port}",
+            $"--remote-debugging-port={debugPort}",
             $"--user-data-dir=\"{userDataDir}\"",
             "--no-first-run",
             "--no-default-browser-check"
@@ -48,10 +65,34 @@ public static class BrowserLauncher
         if (options.Headless)
             arguments.Add("--headless=new");
 
-        if (options.Maximize && !options.Headless)
+        if (options.Incognito)
+            arguments.Add("--incognito");
+
+        if (options.DisableGpu)
+            arguments.Add("--disable-gpu");
+
+        if (options.NoSandbox)
+            arguments.Add("--no-sandbox");
+
+        if (options.DisableExtensions)
+            arguments.Add("--disable-extensions");
+
+        if (options.DisableWebSecurity)
+            arguments.Add("--disable-web-security");
+
+        if (options.IgnoreCertificateErrors)
+            arguments.Add("--ignore-certificate-errors");
+
+        if (!string.IsNullOrWhiteSpace(options.UserAgent))
+            arguments.Add($"--user-agent={options.UserAgent}");
+
+        if (options.StartMaximized || (options.Maximize && !options.Headless))
             arguments.Add("--start-maximized");
 
         arguments.Add($"--window-size={options.WindowWidth},{options.WindowHeight}");
+
+        if (!string.IsNullOrWhiteSpace(options.WindowPosition))
+            arguments.Add($"--window-position={options.WindowPosition}");
 
         if (!string.IsNullOrWhiteSpace(options.BinaryPath))
             arguments.Add($"\"{options.BinaryPath}\"");
@@ -71,7 +112,7 @@ public static class BrowserLauncher
             throw new InvalidOperationException("Failed to start the browser process.");
 
         var stopwatch = Stopwatch.StartNew();
-        while (stopwatch.Elapsed < TimeSpan.FromSeconds(10))
+        while (stopwatch.Elapsed < options.LaunchTimeout)
         {
             if (IsDebugPortOpen(options.DebuggerAddress))
                 return process;
