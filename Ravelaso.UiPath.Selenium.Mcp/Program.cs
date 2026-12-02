@@ -18,6 +18,16 @@ builder.Services
     .WithToolsFromAssembly()
     .WithResourcesFromAssembly();
 
+builder.Services.Configure<ModelContextProtocol.Server.McpServerOptions>(options =>
+{
+    options.ServerInstructions =
+        "Ravelaso.UiPath.Selenium MCP: do not write Selenium code directly. " +
+        "For browser automation, call server_info first, then read the readme, quickstart, and agent-guide resources. " +
+        "Start a session with browser_start, navigate with browser_navigate, discover elements with browser_find_elements/browser_list_*, " +
+        "interact with browser_click/browser_type/browser_wait_for, and stop with browser_stop. " +
+        "Downloads/uploads and other library features should be performed through the MCP tools, not custom Selenium code.";
+});
+
 await builder.Build().RunAsync();
 
 
@@ -36,7 +46,8 @@ public static class ServerInfoTools
             resources = new[]
             {
                 new { uri = "resource://mcp/readme", name = "readme", description = "Full library API reference (navigation, interaction, locators, anchors, downloads, tables, etc.)" },
-                new { uri = "resource://mcp/quickstart", name = "quickstart", description = "Code examples: login flow, anchors, downloads, tables, scrolling, shadow DOM" }
+                new { uri = "resource://mcp/quickstart", name = "quickstart", description = "Code examples: login flow, anchors, downloads, tables, scrolling, shadow DOM" },
+                new { uri = "resource://mcp/agent-guide", name = "agent-guide", description = "Agent workflow guide for browser automation through this MCP" }
             },
             hint = "Read these resources (via resources/read) before writing automation code. They contain the RavelasoWebClient and Loc API you need. " +
                    "After exploring a page with browser_* tools, use the suggested Loc.* expressions from the discovery results."
