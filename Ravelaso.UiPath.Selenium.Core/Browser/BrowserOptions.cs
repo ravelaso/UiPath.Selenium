@@ -82,19 +82,6 @@ public class BrowserOptions
     public string? UserDataDir { get; set; }
 
     /// <summary>
-    /// Copy extensions from the source profile into <see cref="UserDataDir"/> before launch.
-    /// Source defaults to the current user's default profile for the selected browser;
-    /// override with <see cref="SourceUserDataDir"/>. Default: false.
-    /// </summary>
-    public bool CopyExtensions { get; set; }
-
-    /// <summary>
-    /// Source user data directory to copy extensions from. When null, the default
-    /// profile for the selected browser is used. Default: null.
-    /// </summary>
-    public string? SourceUserDataDir { get; set; }
-
-    /// <summary>
     /// Launch in incognito mode. Default: false.
     /// </summary>
     public bool Incognito { get; set; }
@@ -151,6 +138,12 @@ public class BrowserOptions
     // --- Launch (additive) ---
 
     /// <summary>
+    /// Disable browser download security warnings (SmartScreen/SafeBrowsing) via launch flag.
+    /// Experimental; behavior may vary by browser version. Default: false.
+    /// </summary>
+    public bool DisableDownloadSecurityWarnings { get; set; }
+
+    /// <summary>
     /// Remote debugging port for <see cref="BrowserLauncher"/>. Default: null (9222).
     /// </summary>
     public int? RemoteDebuggingPort { get; set; }
@@ -171,6 +164,12 @@ public class BrowserOptions
     public bool StartMaximized { get; set; }
 
     // --- Selenium-level (additive) ---
+
+    /// <summary>
+    /// Enable WebDriver BiDi (UseWebSocketUrl) for this client/driver.
+    /// Required for BiDi-based downloads. Default: true.
+    /// </summary>
+    public bool UseBiDi { get; set; } = true;
 
     /// <summary>
     /// Page load strategy. Default: null (browser default).

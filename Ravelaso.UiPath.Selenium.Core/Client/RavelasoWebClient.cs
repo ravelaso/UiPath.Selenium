@@ -1,5 +1,7 @@
 using OpenQA.Selenium;
+using OpenQA.Selenium.BiDi;
 using OpenQA.Selenium.Support.UI;
+using System.Threading;
 
 // ReSharper disable MethodOverloadWithOptionalParameter
 // ReSharper disable CheckNamespace
@@ -26,6 +28,8 @@ public partial class RavelasoWebClient : IDisposable
     protected readonly IWebDriver _driver;
 
     private bool _disposed;
+    private IBiDi? _bidi;
+    private readonly SemaphoreSlim _bidiLock = new(1, 1);
 
     /// <summary>
     /// Gets the webBrowser type in use.
@@ -209,6 +213,30 @@ public partial class RavelasoWebClient : IDisposable
         return null;
     }
 
+    private async Task<IBiDi> GetBiDiAsync(CancellationToken cancellationToken)
+    {
+        if (_bidi is not null)
+            return _bidi;
+
+        await _bidiLock.WaitAsync(cancellationToken);
+        try
+        {
+            if (_bidi is null)
+            {
+                if (!Options.UseBiDi)
+                    throw new NotSupportedException("BiDi is disabled for this client.");
+
+                _bidi = await _driver.AsBiDiAsync(_ => { }, cancellationToken);
+            }
+
+            return _bidi;
+        }
+        finally
+        {
+            _bidiLock.Release();
+        }
+    }
+
     /// <summary>
     /// Closes the webBrowser and releases the driver resources. Idempotent.
     /// </summary>
@@ -219,6 +247,22 @@ public partial class RavelasoWebClient : IDisposable
 
         try
         {
+            if (_bidi is not null)
+            {
+                try
+                {
+                    _bidi.DisposeAsync().AsTask().GetAwaiter().GetResult();
+                }
+                catch
+                {
+                    // Best-effort cleanup.
+                }
+                finally
+                {
+                    _bidi = null;
+                }
+            }
+
             _driver.Quit();
         }
         catch (WebDriverException)

@@ -13,6 +13,7 @@ This complements `docs/QUICKSTART.md` — QuickStart shows the library API; this
 | Category | Tools |
 |---|---|
 | **Lifecycle** | `browser_start`, `browser_stop`, `browser_status` |
+| **Server** | `server_info`, `browser_api_reference` |
 | **Navigation** | `browser_navigate`, `browser_get_url`, `browser_get_title`, `browser_get_page_source`, `browser_screenshot` |
 | **Discovery** | `browser_find_elements`, `browser_get_element`, `browser_list_inputs`, `browser_list_buttons`, `browser_list_interactive`, `browser_exists` |
 | **Interaction** | `browser_click`, `browser_type`, `browser_get_text`, `browser_get_attribute`, `browser_wait_for`, `browser_wait_for_text` |
@@ -27,7 +28,9 @@ This complements `docs/QUICKSTART.md` — QuickStart shows the library API; this
 
 ### Resources
 
-The server exposes the library README and QuickStart as MCP resources so the agent has the API in context.
+The server exposes the library README, QuickStart, and an agent workflow guide as MCP resources so the agent has the API and workflow in context.
+
+The MCP server also sends `ServerInstructions`, telling agents to call `server_info` first and read the resources before writing automation code.
 
 ---
 

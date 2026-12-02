@@ -273,24 +273,32 @@ string savedPath = client.DownloadFile(
 Console.WriteLine($"Downloaded: {savedPath}");
 ```
 
-You can also download from a direct URL:
+`DownloadFile` uses WebDriver BiDi to trigger the browser download and save it to the final destination path.
+
+## 12. Uploads
+
+`UploadFile` uploads a file using a locator. It tries, in order:
+
+1. BiDi `input.fileDialogOpened` + `input.setFiles`
+2. BiDi `input.setFiles` for an already-located `<input type="file">`
+3. Classic Selenium `SendKeys` with visibility handling
 
 ```csharp
-client.DownloadFromUrl(
-    "https://example.com/files/report.xlsx",
+client.UploadFile(
+    Loc.Css("input[type='file']"),
     @"C:\Automation\report.xlsx");
 ```
 
-The library first tries a direct HTTP download using browser cookies. If no URL is available, it uses a runtime Chromium/Edge download fallback.
+Use `UploadFileAsync` when you need cancellation support.
 
-## 12. Screenshots
+## 13. Screenshots
 
 ```csharp
 string screenshotPath = client.Screenshot(@"C:\Automation\screenshot.png");
 Console.WriteLine(screenshotPath);
 ```
 
-## 13. Shadow DOM
+## 14. Shadow DOM
 
 The client automatically searches light DOM and open Shadow DOM roots for supported operations.
 
@@ -298,7 +306,7 @@ The client automatically searches light DOM and open Shadow DOM roots for suppor
 client.Click(Loc.Tag("button").Attr("data-testid", "shadow-submit"));
 ```
 
-## 14. Best practices
+## 15. Best practices
 
 - Prefer `Loc.Text(...)` or chained `Loc` conditions over fragile XPath.
 - Use anchors for dynamic tables instead of row indexes.
@@ -308,7 +316,7 @@ client.Click(Loc.Tag("button").Attr("data-testid", "shadow-submit"));
 - Keep download destinations explicit and outside browser profile folders.
 - Use `ClickJs` or `ClickHidden` only when normal clicks are intercepted.
 
-## 15. Common troubleshooting
+## 16. Common troubleshooting
 
 ### Anchor throws `NoSuchElementException`
 - Check that the anchor text exactly matches the rendered text.
@@ -317,10 +325,10 @@ client.Click(Loc.Tag("button").Attr("data-testid", "shadow-submit"));
 - For multi-anchor chains, ensure all reference values are in the same row or container.
 
 ### Download fails
-- If the button has no URL, the library uses CDP fallback on Chromium/Edge.
+- `DownloadFile` uses WebDriver BiDi; the browser must be able to complete the download.
 - Make sure the destination directory can be created.
 - Increase the download timeout for large files.
-- Firefox supports direct-URL downloads only.
+- Firefox support not tested.
 
 ### Element is not found
 - Increase `ElementWaitTimeout`.

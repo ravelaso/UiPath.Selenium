@@ -3,7 +3,7 @@
     <!-- Semantic Versioning -->
     <VersionMajor>0</VersionMajor>
     <VersionMinor>2</VersionMinor>
-    <VersionPatch>5</VersionPatch>
+    <VersionPatch>6</VersionPatch>
     <VersionPrefix>$(VersionMajor).$(VersionMinor).$(VersionPatch)</VersionPrefix>
 
     <!-- NuGet Package Metadata -->
@@ -16,6 +16,6 @@
     <RepositoryUrl>https://github.com/ravelaso/UiPath.Selenium</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageTags>selenium;uipath;webdriver;automation;net8;net10</PackageTags>
-    <PackageReleaseNotes>v0.2.5:Remove UseDefaultUserProfile; add CopyExtensions for debuggable profiles</PackageReleaseNotes>
+    <PackageReleaseNotes>v0.2.6:BiDi by default, improves downloads with events subscriptions, added upload support</PackageReleaseNotes>
   </PropertyGroup>
 </Project>

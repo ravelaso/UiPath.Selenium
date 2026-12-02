@@ -30,4 +30,30 @@ public static class LibraryResources
 
     [McpServerResource, Description("Quick-start code examples for Ravelaso.UiPath.Selenium — login flow, anchors, downloads, tables, scrolling.")]
     public static string Quickstart() => ReadEmbedded("QUICKSTART.md");
+
+    [McpServerResource(UriTemplate = "resource://mcp/agent-guide", Name = "agent-guide"), Description("Agent workflow guide for Ravelaso.UiPath.Selenium MCP — how to start, navigate, discover, interact, and clean up browser automation.")]
+    public static string AgentGuide() => @"Ravelaso.UiPath.Selenium MCP - Agent Workflow Guide
+
+1. Call server_info first.
+2. Read resources: readme, quickstart, agent-guide.
+3. Start a browser:
+   - browser_start(browser=Edge|Chrome|Firefox, headless=false)
+4. Navigate:
+   - browser_navigate(url)
+5. Discover elements:
+   - browser_find_elements / browser_list_inputs / browser_list_buttons / browser_list_interactive
+   - Use returned suggested Loc.* expressions when writing automation code.
+6. Interact:
+   - browser_click, browser_type, browser_wait_for, browser_get_text, browser_get_attribute
+7. Downloads/uploads:
+   - Use browser_download/browser_upload tools when available; otherwise use the library API from readme/quickstart.
+8. Finish:
+   - browser_stop
+
+Rules:
+- Do not write raw Selenium code; use the RavelasoWebClient API and MCP tools.
+- Prefer stable locators: id, name, data-t-id, css, text.
+- Use browser_wait_for_text for SPA render timing.
+- Use browser_get_page_source with offset for large pages.
+";
 }

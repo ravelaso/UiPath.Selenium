@@ -1,4 +1,6 @@
 // ReSharper disable CheckNamespace
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace Ravelaso.UiPath.Selenium.Core;
 
@@ -7,9 +9,9 @@ public partial class RavelasoWebClient
     /// <summary>
     /// Downloads a file triggered by the specified element.
     /// First tries to extract a direct download URL from the element and download it
-    /// over HTTP using the browser cookies. If no URL is available, falls back to a
-    /// runtime Chromium/Edge DevTools (CDP) download into a temporary folder and
-    /// then moves the completed file to <paramref name="destinationPath"/>.
+    /// over HTTP using the browser cookies. If no URL is available, uses the BiDi download
+    /// flow (requires UseBiDi = true) into a temporary folder and then moves the completed
+    /// file to <paramref name="destinationPath"/>.
     /// </summary>
     /// <param name="downloadButton">Locator for the element that triggers the download.</param>
     /// <param name="destinationPath">Final path where the downloaded file should be saved.</param>
@@ -17,6 +19,10 @@ public partial class RavelasoWebClient
 /// <param name="timeout">Optional timeout. Defaults to <see cref="ElementWaitTimeout"/> or 60 seconds.</param>
     /// <returns>The final path of the downloaded file.</returns>
     public string DownloadFile(Locator downloadButton, string destinationPath, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
+    {
+        return DownloadFileAsync(downloadButton, destinationPath, beforeStepDelay, timeout).GetAwaiter().GetResult();
+    }
+    public async Task<string> DownloadFileAsync(Locator downloadButton, string destinationPath, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null, CancellationToken cancellationToken = default)
     {
         BeforeStep(beforeStepDelay);
 
@@ -33,15 +39,21 @@ public partial class RavelasoWebClient
             Directory.CreateDirectory(parent);
 
         var element = WaitElement(downloadButton.ToBy(), effectiveTimeout);
-        var url = DownloadHelper.TryGetDownloadUrl(_driver, element);
+        
+        // var url = DownloadHelper.TryGetDownloadUrl(_driver, element);
+        //
+        //
+        // if (!string.IsNullOrWhiteSpace(url))
+        // {
+        //     DownloadHelper.DownloadHttp(_driver, url, fullPath, effectiveTimeout);
+        //     return fullPath;
+        // }
 
-        if (!string.IsNullOrWhiteSpace(url))
-        {
-            DownloadHelper.DownloadHttp(_driver, url, fullPath, effectiveTimeout);
-            return fullPath;
-        }
+        if (!Options.UseBiDi)
+            throw new NotSupportedException("Button-triggered downloads require UseBiDi = true.");
 
-        return DownloadHelper.DownloadViaCdp(_driver, element, fullPath, effectiveTimeout);
+        var bidi = await GetBiDiAsync(cancellationToken);
+        return await DownloadHelper.DownloadViaBiDiAsync(_driver, bidi, element, fullPath, cancellationToken);
     }
 
     /// <summary>

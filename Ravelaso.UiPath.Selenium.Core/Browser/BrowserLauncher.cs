@@ -42,17 +42,6 @@ public static class BrowserLauncher
 
         Directory.CreateDirectory(userDataDir);
 
-        if (options.CopyExtensions)
-        {
-            var sourceRoot = options.SourceUserDataDir
-                ?? ProfileCloner.GetDefaultUserDataDir(options.WebBrowser);
-            if (sourceRoot is not null)
-            {
-                Console.WriteLine($"Cloning extensions from {sourceRoot} to {userDataDir}...");
-                ProfileCloner.CloneExtensions(sourceRoot, userDataDir);
-                Console.WriteLine("Cloning completed.");
-            }
-        }
 
         var arguments = new List<string>
         {
@@ -96,6 +85,13 @@ public static class BrowserLauncher
 
         if (!string.IsNullOrWhiteSpace(options.BinaryPath))
             arguments.Add($"\"{options.BinaryPath}\"");
+
+        if (options.DisableDownloadSecurityWarnings)
+        {
+            arguments.Add(options.WebBrowser == WebBrowser.Edge
+                ? "--disable-features=SmartScreen"
+                : "--disable-features=SafeBrowsing");
+        }
 
         foreach (var arg in options.ExtraArguments)
             arguments.Add(arg);

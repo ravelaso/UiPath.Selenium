@@ -1,3 +1,4 @@
+using System.IO;
 using OpenQA.Selenium;
 using OpenQA.Selenium.Chrome;
 using OpenQA.Selenium.Edge;
@@ -109,6 +110,16 @@ public static class BrowserDriverFactory
                 chromeOptions.AddArgument(arg);
         }
 
+        chromeOptions.UseWebSocketUrl = options.UseBiDi;
+
+        if (string.IsNullOrWhiteSpace(options.DebuggerAddress) && !string.IsNullOrWhiteSpace(options.UserDataDir))
+        {
+            Directory.CreateDirectory(options.UserDataDir);
+            chromeOptions.AddArgument($"--user-data-dir={options.UserDataDir}");
+            chromeOptions.AddArgument("--no-first-run");
+            chromeOptions.AddArgument("--no-default-browser-check");
+        }
+
         return new ChromeDriver(chromeOptions);
     }
 
@@ -179,6 +190,16 @@ public static class BrowserDriverFactory
                 edgeOptions.AddArgument(arg);
         }
 
+        edgeOptions.UseWebSocketUrl = options.UseBiDi;
+
+        if (string.IsNullOrWhiteSpace(options.DebuggerAddress) && !string.IsNullOrWhiteSpace(options.UserDataDir))
+        {
+            Directory.CreateDirectory(options.UserDataDir);
+            edgeOptions.AddArgument($"--user-data-dir={options.UserDataDir}");
+            edgeOptions.AddArgument("--no-first-run");
+            edgeOptions.AddArgument("--no-default-browser-check");
+        }
+
         return new EdgeDriver(edgeOptions);
     }
 
@@ -217,6 +238,14 @@ public static class BrowserDriverFactory
 
         foreach (var arg in options.ExtraArguments)
             firefoxOptions.AddArgument(arg);
+
+        firefoxOptions.UseWebSocketUrl = options.UseBiDi;
+
+        if (string.IsNullOrWhiteSpace(options.DebuggerAddress) && !string.IsNullOrWhiteSpace(options.UserDataDir))
+        {
+            Directory.CreateDirectory(options.UserDataDir);
+            firefoxOptions.AddArgument($"-profile=\"{options.UserDataDir}\"");
+        }
 
         return new FirefoxDriver(firefoxOptions);
     }
