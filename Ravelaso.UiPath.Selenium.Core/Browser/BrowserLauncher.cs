@@ -42,17 +42,6 @@ public static class BrowserLauncher
 
         Directory.CreateDirectory(userDataDir);
 
-        if (options.CopyExtensions)
-        {
-            var sourceRoot = options.SourceUserDataDir
-                ?? ProfileCloner.GetDefaultUserDataDir(options.WebBrowser);
-            if (sourceRoot is not null)
-            {
-                Console.WriteLine($"Cloning extensions from {sourceRoot} to {userDataDir}...");
-                ProfileCloner.CloneExtensions(sourceRoot, userDataDir);
-                Console.WriteLine("Cloning completed.");
-            }
-        }
 
         var arguments = new List<string>
         {

@@ -55,8 +55,13 @@ public partial class RavelasoWebClient
             "file",
             StringComparison.OrdinalIgnoreCase);
 
+        Console.WriteLine($"[Upload] Started. Locator={locator}, File={fullPath}, UseBiDi={Options.UseBiDi}, IsFileInput={isFileInput}");
+
         // 1. BiDi file-dialog flow for button-triggered pickers.
         if (!isFileInput && Options.UseBiDi)
+        {
+            Console.WriteLine("[Upload] Trying BiDi file-dialog upload...");
+
             try
             {
                 var bidi = await GetBiDiAsync(cancellationToken);
@@ -72,6 +77,8 @@ public partial class RavelasoWebClient
                     {
                         try
                         {
+                            Console.WriteLine($"[Upload] FileDialogOpened received. Element={e.Element?.SharedId}, multiple={e.Multiple}");
+
                             if (!e.Multiple && new[] { fullPath }.Length > 1)
                             {
                                 completion.TrySetException(
@@ -106,19 +113,27 @@ public partial class RavelasoWebClient
                     await dialogTask;
                     return;
                 }
+
+                Console.WriteLine("[Upload] No file dialog opened within 5s; falling through.");
             }
-            catch
+            catch (Exception ex)
             {
+                Console.WriteLine($"[Upload] Strategy failed: {ex.Message}");
                 // Fall through to the next strategy.
             }
+        }
 
         // 2. BiDi input.setFiles for an already-located file input.
         if (isFileInput && Options.UseBiDi)
+        {
+            Console.WriteLine("[Upload] Trying BiDi input.setFiles...");
+
             try
             {
                 var bidi = await GetBiDiAsync(cancellationToken);
                 var context = await GetBrowsingContextAsync(bidi, cancellationToken);
                 var bidiLocator = ToBiDiLocator(locator);
+                Console.WriteLine($"[Upload] BiDi locator: {bidiLocator}");
 
                 if (bidiLocator is not null)
                 {
@@ -126,6 +141,8 @@ public partial class RavelasoWebClient
                         bidiLocator,
                         null,
                         cancellationToken);
+
+                    Console.WriteLine($"[Upload] Located {nodes.Nodes.Length} node(s).");
 
                     var node = nodes.Nodes.FirstOrDefault();
                     if (node is not null)
@@ -138,23 +155,30 @@ public partial class RavelasoWebClient
                             new(),
                             cancellationToken);
 
+                        Console.WriteLine("[Upload] SetFiles completed via input.setFiles.");
                         return;
                     }
                 }
             }
-            catch
+            catch (Exception ex)
             {
+                Console.WriteLine($"[Upload] Strategy failed: {ex.Message}");
                 // Fall through to classic Selenium.
             }
+        }
 
         // 3. Classic Selenium fallback.
         if (isFileInput)
+        {
+            Console.WriteLine("[Upload] Trying classic Selenium upload...");
+
             try
             {
                 if (makeVisible)
                     MakeInputVisible(element);
 
                 element.SendKeys(fullPath);
+                Console.WriteLine("[Upload] Classic upload completed.");
 
                 try
                 {
@@ -171,9 +195,12 @@ public partial class RavelasoWebClient
             }
             catch (Exception ex)
             {
+                Console.WriteLine($"[Upload] Classic upload failed: {ex.Message}");
                 throw new InvalidOperationException("File upload failed.", ex);
             }
+        }
 
+        Console.WriteLine("[Upload] Upload failed: no strategy succeeded.");
         throw new InvalidOperationException(
             "File upload failed: no file dialog was opened and the element is not a file input.");
     }

@@ -1,4 +1,4 @@
-﻿using Ravelaso.UiPath.Selenium.Core;
+using Ravelaso.UiPath.Selenium.Core;
 
 
 namespace Ravelaso.UiPath.Selenium.Tests;
@@ -14,11 +14,11 @@ internal class Program
             WebBrowser = WebBrowser.Edge,
             Maximize = true,
             Headless = false,
-            // DebuggerAddress = "localhost:4322",
-            CopyExtensions = true,
+           // DebuggerAddress = "localhost:4322",
+            // CopyExtensions = true,
             UserDataDir = @"C:\Temp\EdgeDebug"
         };
-        
+        // BrowserLauncher.Launch(options);
         var client = new RavelasoWebClient(options);
         
         // Downloads
@@ -41,8 +41,9 @@ internal class Program
         client.Navigate("https://practice.expandtesting.com/upload");
         
         client.UploadFile(Loc.Id("fileInput"), @"C:\Data\hello.txt");
-    
         
+        client.Click(Loc.Id("fileSubmit"));
+    
 
     }
 }
