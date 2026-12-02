@@ -173,6 +173,12 @@ public class BrowserOptions
     // --- Selenium-level (additive) ---
 
     /// <summary>
+    /// Enable WebDriver BiDi (UseWebSocketUrl) for this client/driver.
+    /// Required for BiDi-based downloads. Default: true.
+    /// </summary>
+    public bool UseBiDi { get; set; } = true;
+
+    /// <summary>
     /// Page load strategy. Default: null (browser default).
     /// </summary>
     public PageLoadStrategy? PageLoadStrategy { get; set; }

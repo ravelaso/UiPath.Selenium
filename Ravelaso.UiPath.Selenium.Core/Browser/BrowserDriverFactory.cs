@@ -109,6 +109,8 @@ public static class BrowserDriverFactory
                 chromeOptions.AddArgument(arg);
         }
 
+        chromeOptions.UseWebSocketUrl = options.UseBiDi;
+
         return new ChromeDriver(chromeOptions);
     }
 
@@ -179,6 +181,8 @@ public static class BrowserDriverFactory
                 edgeOptions.AddArgument(arg);
         }
 
+        edgeOptions.UseWebSocketUrl = options.UseBiDi;
+
         return new EdgeDriver(edgeOptions);
     }
 
@@ -217,6 +221,8 @@ public static class BrowserDriverFactory
 
         foreach (var arg in options.ExtraArguments)
             firefoxOptions.AddArgument(arg);
+
+        firefoxOptions.UseWebSocketUrl = options.UseBiDi;
 
         return new FirefoxDriver(firefoxOptions);
     }

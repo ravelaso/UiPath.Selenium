@@ -1,9 +1,12 @@
-using System.Diagnostics;
 using System.Net;
 using System.Text.RegularExpressions;
 using OpenQA.Selenium;
 using OpenQA.Selenium.Chrome;
 using OpenQA.Selenium.Edge;
+using OpenQA.Selenium.Firefox;
+using OpenQA.Selenium.BiDi;
+using OpenQA.Selenium.BiDi.Browser;
+using OpenQA.Selenium.BiDi.BrowsingContext;
 
 // ReSharper disable CheckNamespace
 namespace Ravelaso.UiPath.Selenium.Core;
@@ -94,6 +97,166 @@ internal static class DownloadHelper
         input.CopyTo(output);
     }
 
+    internal static async Task<string> DownloadViaBiDiAsync(
+        IWebDriver driver,
+        IWebElement downloadButton,
+        string destinationPath,
+        TimeSpan timeout,
+        CancellationToken cancellationToken = default)
+    {
+        if (driver is not (ChromeDriver or EdgeDriver))
+            throw new NotSupportedException("BiDi downloads require Chrome or Edge.");
+
+        if (downloadButton == null)
+            throw new ArgumentNullException(nameof(downloadButton));
+        if (string.IsNullOrWhiteSpace(destinationPath))
+            throw new ArgumentException("Destination path cannot be empty.", nameof(destinationPath));
+
+        var fullDestination = Path.GetFullPath(destinationPath);
+        var targetDir = Path.GetDirectoryName(fullDestination);
+        if (string.IsNullOrWhiteSpace(targetDir))
+            targetDir = Environment.CurrentDirectory;
+
+        Directory.CreateDirectory(targetDir);
+
+        var beforeFiles = new HashSet<string>(
+            Directory.GetFiles(targetDir),
+            StringComparer.OrdinalIgnoreCase);
+
+        var effectiveTimeout = timeout > TimeSpan.Zero ? timeout : TimeSpan.FromSeconds(60);
+
+        
+        IBiDi bidi;
+        try
+        {
+            bidi = await driver.AsBiDiAsync(_ => { }, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            throw new InvalidOperationException("Unable to create a WebDriver BiDi session for downloads.", ex);
+        }
+
+        try
+        {
+            await bidi.Browser.SetDownloadBehaviorAsync(
+                new DownloadBehaviorAllowed(targetDir),
+                new SetDownloadBehaviorOptions(),
+                cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            throw new InvalidOperationException("Unable to configure BiDi download behavior.", ex);
+        }
+
+        
+        var completion = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        string? expectedDownloadId = null;
+        string? expectedFileName = null;
+
+        await using var beginSubscription =
+            await bidi.BrowsingContext.DownloadWillBegin.SubscribeAsync(e =>
+            {
+                expectedDownloadId = e.Download.Id;
+                expectedFileName = e.SuggestedFilename;
+
+                            }, cancellationToken).ConfigureAwait(false);
+
+        await using var endSubscription =
+            await bidi.BrowsingContext.DownloadEnd.SubscribeAsync(e =>
+            {
+                var complete = e as DownloadCompleteEventArgs;
+                var canceled = e as DownloadCanceledEventArgs;
+
+                var downloadId = complete?.Download.Id ?? canceled?.Download.Id;
+                if (expectedDownloadId is not null &&
+                    downloadId is not null &&
+                    downloadId != expectedDownloadId)
+                {
+                    return;
+                }
+
+                
+                if (complete != null)
+                {
+                    completion.TrySetResult(complete.Filepath ?? string.Empty);
+                }
+                else if (canceled != null)
+                {
+                    completion.TrySetException(
+                        new OperationCanceledException("Download was canceled."));
+                }
+            }, cancellationToken).ConfigureAwait(false);
+
+                downloadButton.Click();
+
+        using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeoutCts.CancelAfter(effectiveTimeout);
+
+        using var timeoutRegistration = timeoutCts.Token.Register(() =>
+            completion.TrySetException(
+                new TimeoutException(
+                    $"Download did not complete within {effectiveTimeout.TotalSeconds}s.")));
+
+        var downloadedPath = await completion.Task.ConfigureAwait(false);
+
+        
+        if (string.IsNullOrWhiteSpace(downloadedPath) || !File.Exists(downloadedPath))
+        {
+            if (!string.IsNullOrWhiteSpace(expectedFileName))
+            {
+                var suggestedPath = Path.Combine(
+                    targetDir,
+                    Path.GetFileName(expectedFileName));
+
+                if (File.Exists(suggestedPath))
+                {
+                    downloadedPath = suggestedPath;
+                                    }
+            }
+
+            if (string.IsNullOrWhiteSpace(downloadedPath) || !File.Exists(downloadedPath))
+            {
+                downloadedPath = Directory.GetFiles(targetDir)
+                    .Where(f => !beforeFiles.Contains(f))
+                    .OrderByDescending(File.GetLastWriteTimeUtc)
+                    .FirstOrDefault();
+            }
+
+            if (string.IsNullOrWhiteSpace(downloadedPath) || !File.Exists(downloadedPath))
+            {
+                downloadedPath = Directory.GetFiles(targetDir)
+                    .OrderByDescending(File.GetLastWriteTimeUtc)
+                    .FirstOrDefault();
+            }
+
+            if (string.IsNullOrWhiteSpace(downloadedPath) || !File.Exists(downloadedPath))
+            {
+                throw new TimeoutException(
+                    $"Download did not complete within {effectiveTimeout.TotalSeconds}s. " +
+                    $"Target folder: {targetDir}.");
+            }
+
+                    }
+
+        if (!string.Equals(downloadedPath, fullDestination, StringComparison.OrdinalIgnoreCase))
+        {
+            try
+            {
+                if (File.Exists(fullDestination))
+                    File.Delete(fullDestination);
+            }
+            catch (IOException)
+            {
+                // Destination may be locked; let File.Move report the final error.
+            }
+
+            File.Move(downloadedPath, fullDestination, overwrite: true);
+        }
+
+                return fullDestination;
+    }
+
+    /*
     public static string DownloadViaCdp(IWebDriver driver, IWebElement downloadButton, string destinationPath, TimeSpan timeout)
     {
         if (driver is not ChromeDriver and not EdgeDriver)
@@ -120,6 +283,7 @@ internal static class DownloadHelper
                 ["eventsEnabled"] = true
             });
 
+            Console.WriteLine("[BiDi Download] Clicking download button.");
             downloadButton.Click();
 
             var completedFile = WaitForCompletedFile(tempFolder, beforeFiles, effectiveTimeout);
@@ -239,6 +403,8 @@ internal static class DownloadHelper
 
         throw new NotSupportedException("CDP download fallback is only supported on Chromium-based browsers (Chrome/Edge).");
     }
+
+    */
 
     private static void CopyCookies(IWebDriver driver, CookieContainer container)
     {
