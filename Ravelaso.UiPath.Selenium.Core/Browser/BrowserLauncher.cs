@@ -97,6 +97,13 @@ public static class BrowserLauncher
         if (!string.IsNullOrWhiteSpace(options.BinaryPath))
             arguments.Add($"\"{options.BinaryPath}\"");
 
+        if (options.DisableDownloadSecurityWarnings)
+        {
+            arguments.Add(options.WebBrowser == WebBrowser.Edge
+                ? "--disable-features=SmartScreen"
+                : "--disable-features=SafeBrowsing");
+        }
+
         foreach (var arg in options.ExtraArguments)
             arguments.Add(arg);
 

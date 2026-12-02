@@ -99,9 +99,9 @@ internal static class DownloadHelper
 
     internal static async Task<string> DownloadViaBiDiAsync(
         IWebDriver driver,
+        IBiDi bidi,
         IWebElement downloadButton,
         string destinationPath,
-        TimeSpan timeout,
         CancellationToken cancellationToken = default)
     {
         if (driver is not (ChromeDriver or EdgeDriver))
@@ -118,23 +118,11 @@ internal static class DownloadHelper
             targetDir = Environment.CurrentDirectory;
 
         Directory.CreateDirectory(targetDir);
+        Console.WriteLine($"[BiDi Download] Started. Target folder: {targetDir}");
 
         var beforeFiles = new HashSet<string>(
             Directory.GetFiles(targetDir),
             StringComparer.OrdinalIgnoreCase);
-
-        var effectiveTimeout = timeout > TimeSpan.Zero ? timeout : TimeSpan.FromSeconds(60);
-
-        
-        IBiDi bidi;
-        try
-        {
-            bidi = await driver.AsBiDiAsync(_ => { }, cancellationToken).ConfigureAwait(false);
-        }
-        catch (Exception ex)
-        {
-            throw new InvalidOperationException("Unable to create a WebDriver BiDi session for downloads.", ex);
-        }
 
         try
         {
@@ -148,16 +136,21 @@ internal static class DownloadHelper
             throw new InvalidOperationException("Unable to configure BiDi download behavior.", ex);
         }
 
-        
-        var completion = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
-        string? expectedDownloadId = null;
-        string? expectedFileName = null;
+        Console.WriteLine("[BiDi Download] Download behavior configured.");
+
+        try
+        {
+            var completion = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+            string? expectedDownloadId = null;
+            string? expectedFileName = null;
 
         await using var beginSubscription =
             await bidi.BrowsingContext.DownloadWillBegin.SubscribeAsync(e =>
             {
                 expectedDownloadId = e.Download.Id;
                 expectedFileName = e.SuggestedFilename;
+
+                Console.WriteLine($"[BiDi Download] WillBegin: id={e.Download.Id}, file={e.SuggestedFilename}, url={e.Url}");
 
                             }, cancellationToken).ConfigureAwait(false);
 
@@ -176,6 +169,8 @@ internal static class DownloadHelper
                 }
 
                 
+                Console.WriteLine($"[BiDi Download] End: status={(complete != null ? "completed" : "canceled")}, path={complete?.Filepath}");
+
                 if (complete != null)
                 {
                     completion.TrySetResult(complete.Filepath ?? string.Empty);
@@ -187,19 +182,15 @@ internal static class DownloadHelper
                 }
             }, cancellationToken).ConfigureAwait(false);
 
-                downloadButton.Click();
+        Console.WriteLine("[BiDi Download] Clicking download button.");
+        downloadButton.Click();
 
-        using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeoutCts.CancelAfter(effectiveTimeout);
-
-        using var timeoutRegistration = timeoutCts.Token.Register(() =>
-            completion.TrySetException(
-                new TimeoutException(
-                    $"Download did not complete within {effectiveTimeout.TotalSeconds}s.")));
+        using var cancellationRegistration = cancellationToken.Register(() =>
+            completion.TrySetCanceled(cancellationToken));
 
         var downloadedPath = await completion.Task.ConfigureAwait(false);
+        Console.WriteLine($"[BiDi Download] Completion event received. Path: {downloadedPath}");
 
-        
         if (string.IsNullOrWhiteSpace(downloadedPath) || !File.Exists(downloadedPath))
         {
             if (!string.IsNullOrWhiteSpace(expectedFileName))
@@ -211,7 +202,8 @@ internal static class DownloadHelper
                 if (File.Exists(suggestedPath))
                 {
                     downloadedPath = suggestedPath;
-                                    }
+                    Console.WriteLine($"[BiDi Download] Using suggested file name: {downloadedPath}");
+                }
             }
 
             if (string.IsNullOrWhiteSpace(downloadedPath) || !File.Exists(downloadedPath))
@@ -231,12 +223,16 @@ internal static class DownloadHelper
 
             if (string.IsNullOrWhiteSpace(downloadedPath) || !File.Exists(downloadedPath))
             {
+                Console.WriteLine("[BiDi Download] BiDi did not expose a usable path; using newest file in target folder.");
+
                 throw new TimeoutException(
-                    $"Download did not complete within {effectiveTimeout.TotalSeconds}s. " +
+                    "Download did not complete. " +
                     $"Target folder: {targetDir}.");
             }
 
-                    }
+        }
+
+        Console.WriteLine($"[BiDi Download] Final file: {fullDestination}");
 
         if (!string.Equals(downloadedPath, fullDestination, StringComparison.OrdinalIgnoreCase))
         {
@@ -253,7 +249,22 @@ internal static class DownloadHelper
             File.Move(downloadedPath, fullDestination, overwrite: true);
         }
 
-                return fullDestination;
+        return fullDestination;
+        }
+        finally
+        {
+            try
+            {
+                await bidi.Browser.SetDownloadBehaviorAsync(
+                    DownloadBehavior.Default,
+                    new SetDownloadBehaviorOptions(),
+                    cancellationToken).ConfigureAwait(false);
+            }
+            catch
+            {
+                // Best-effort restore of the browser's default download behavior.
+            }
+        }
     }
 
     /*
@@ -291,7 +302,7 @@ internal static class DownloadHelper
             {
                 var files = string.Join(", ", Directory.GetFiles(tempFolder).Select(Path.GetFileName));
                 throw new TimeoutException(
-                    $"Download did not complete within {effectiveTimeout.TotalSeconds}s. " +
+                    "Download did not complete. " +
                     $"Temp folder: {tempFolder}. Files: {files}");
             }
 

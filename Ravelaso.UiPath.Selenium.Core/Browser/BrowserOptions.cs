@@ -151,6 +151,12 @@ public class BrowserOptions
     // --- Launch (additive) ---
 
     /// <summary>
+    /// Disable browser download security warnings (SmartScreen/SafeBrowsing) via launch flag.
+    /// Experimental; behavior may vary by browser version. Default: false.
+    /// </summary>
+    public bool DisableDownloadSecurityWarnings { get; set; }
+
+    /// <summary>
     /// Remote debugging port for <see cref="BrowserLauncher"/>. Default: null (9222).
     /// </summary>
     public int? RemoteDebuggingPort { get; set; }

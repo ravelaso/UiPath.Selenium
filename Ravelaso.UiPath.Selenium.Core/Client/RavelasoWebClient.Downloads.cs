@@ -39,18 +39,21 @@ public partial class RavelasoWebClient
             Directory.CreateDirectory(parent);
 
         var element = WaitElement(downloadButton.ToBy(), effectiveTimeout);
-        var url = DownloadHelper.TryGetDownloadUrl(_driver, element);
-
-        if (!string.IsNullOrWhiteSpace(url))
-        {
-            DownloadHelper.DownloadHttp(_driver, url, fullPath, effectiveTimeout);
-            return fullPath;
-        }
+        
+        // var url = DownloadHelper.TryGetDownloadUrl(_driver, element);
+        //
+        //
+        // if (!string.IsNullOrWhiteSpace(url))
+        // {
+        //     DownloadHelper.DownloadHttp(_driver, url, fullPath, effectiveTimeout);
+        //     return fullPath;
+        // }
 
         if (!Options.UseBiDi)
             throw new NotSupportedException("Button-triggered downloads require UseBiDi = true.");
 
-        return await DownloadHelper.DownloadViaBiDiAsync(_driver, element, fullPath, effectiveTimeout, cancellationToken);
+        var bidi = await GetBiDiAsync(cancellationToken);
+        return await DownloadHelper.DownloadViaBiDiAsync(_driver, bidi, element, fullPath, cancellationToken);
     }
 
     /// <summary>

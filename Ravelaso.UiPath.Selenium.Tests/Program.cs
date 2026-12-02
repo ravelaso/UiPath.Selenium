@@ -16,15 +16,25 @@ internal class Program
             Headless = false,
             // DebuggerAddress = "localhost:4322",
             CopyExtensions = true,
+            DisableDownloadSecurityWarnings = true,
             UserDataDir = @"C:\Temp\EdgeDebug"
         };
         
         var client = new RavelasoWebClient(options);
+        
+        
+        client.Navigate("https://www.jetbrains.com/rider/download/");
+
+        client.DownloadFile(
+            Loc.Attr("href", "/rider/download/download-thanks.html?platform=windows").Tag("a"),
+            @"C:\Data\Rider.exe");
+        
         client.Navigate("https://www.google.com/intl/en_uk/chrome/");
 
         var dBut = Loc.Id("download-simplify");
         
         client.DownloadFile(dBut, @"C:\Data\ChromeInstall.exe");
         
+
     }
 }
