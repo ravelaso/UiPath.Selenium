@@ -4,8 +4,6 @@
 
 Selenium WebDriver wrapper for .NET that simplifies web automation in UiPath Studio 25.10 and .NET projects.
 
-THIS IS WORK IN PROGRESS! Please do not take it seriously for now until a stable release is ready. API may change!
-
 ---
 
 ## What is it?
@@ -48,6 +46,30 @@ dotnet build -c Release
 ```
 
 Copy the `.nupkg` from the `dist/` folder to your NuGet feed.
+
+---
+
+### Build variants
+
+The Package project supports a `BundleSeleniumRuntime` MSBuild property (default `false`):
+
+- Non-bundled (default): `dotnet build -c Release`
+  - Same package id (`Ravelaso.UiPath.Selenium`), but depends on `Selenium.WebDriver`/`Selenium.Support` via NuGet.
+  - `SeleniumManagerResolver` locates `selenium-manager` from the restored Selenium package.
+- Bundled: `dotnet build -c Release -p:BundleSeleniumRuntime=true`
+  - Includes Core + Selenium DLLs + `selenium-manager` runtimes; no external Selenium dependency.
+
+### Version Management
+
+Edit `Version.props` to bump version:
+
+```xml
+<VersionMajor>1</VersionMajor>
+<VersionMinor>0</VersionMinor>
+<VersionPatch>2</VersionPatch>
+```
+
+Then rebuild: `dotnet build -c Release`
 
 ---
 
@@ -189,50 +211,9 @@ var options = new BrowserOptions
 var client = new RavelasoWebClient(WebBrowser.Edge, options);
 ```
 
-Supported browsers: Chrome, Edge (Firefox, limited support)
+Supported browsers: Chrome, Edge, Firefox (Not fully tested)
 
 ---
-
-### Version Management
-
-Edit `Version.props` to bump version:
-
-```xml
-<VersionMajor>1</VersionMajor>
-<VersionMinor>0</VersionMinor>
-<VersionPatch>2</VersionPatch>
-```
-
-Then rebuild: `dotnet build -c Release`
-
----
-
-### To Read
-
-For WebDriverBiDi protocol, updating the Download behavior from CDP -> https://w3c.github.io/webdriver-bidi/#cddl-type-browsersetdownloadbehaviorresult
-
-
-browsingContext, get events, downloadEnd:
-https://developer.mozilla.org/en-US/docs/Web/WebDriver/Reference/BiDi/Modules/browsingContext/downloadEnd
-
-session subscribe: https://developer.mozilla.org/en-US/docs/Web/WebDriver/Reference/BiDi/Modules/session/subscribe
-
-
-
-
-TESTING MCP
-
-https://the-internet.herokuapp.com/login
-
-```
-     "ravelaso-selenium": {
-      "type": "local",
-      "command": [
-        "C:\\Data\\Dev\\Ravelaso.UiPath.Selenium\\Ravelaso.UiPath.Selenium.Mcp\\bin\\Debug\\net10.0\\Ravelaso.UiPath.Selenium.Mcp.exe"
-      ],
-      "enabled": true
-    },
-```
 
 ## License
 
