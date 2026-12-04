@@ -1,6 +1,8 @@
 # Ravelaso.UiPath.Selenium
 
-![Publish Package](https://github.com/ravelaso/UiPath.Selenium/actions/workflows/publish-nuget-package.yml/badge.svg)
+![Actions](https://github.com/ravelaso/UiPath.Selenium/actions/workflows/publish-nuget-package.yml/badge.svg)
+[![NuGet](https://img.shields.io/nuget/v/Ravelaso.UiPath.Selenium.svg)](https://www.nuget.org/packages/Ravelaso.UiPath.Selenium)
+
 
 Selenium WebDriver wrapper for .NET that simplifies web automation in UiPath Studio 25.10 and .NET projects.
 
