@@ -44,6 +44,26 @@ internal static class SeleniumManagerResolver
             candidates.Add(Path.Combine(assemblyDir, "..", "..", "runtimes", rid, "native", binaryName));
         }
 
+        // Non-bundled variant: resolve selenium-manager from the restored Selenium.WebDriver package.
+        try
+        {
+            var seleniumWebDriverAssembly = typeof(OpenQA.Selenium.WebDriver).Assembly;
+            var seleniumDir = Path.GetDirectoryName(seleniumWebDriverAssembly.Location);
+            if (!string.IsNullOrWhiteSpace(seleniumDir))
+            {
+                // Flat layout (binary shipped next to the assembly).
+                candidates.Add(Path.Combine(seleniumDir, binaryName));
+                // Same folder's runtimes (published output).
+                candidates.Add(Path.Combine(seleniumDir, "runtimes", rid, "native", binaryName));
+                // Selenium.WebDriver NuGet-cache layout: .../lib/{tfm}/ -> package root is two levels up.
+                candidates.Add(Path.Combine(seleniumDir, "..", "..", "runtimes", rid, "native", binaryName));
+            }
+        }
+        catch
+        {
+            // Ignore discovery failures; fall through to existing candidates.
+        }
+
         foreach (var candidate in candidates)
         {
             string fullPath;

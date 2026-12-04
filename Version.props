@@ -18,8 +18,9 @@
     <PackageTags>selenium;uipath;webdriver;automation;net8;net10</PackageTags>
     <PackageReleaseNotes>
       v0.2.7:
-      Updated bundled selenium to 4.54, 
-      
+      Updated bundled selenium to 4.54. Now no bundled runtimes. 
+      SeleniumManagerResolver picks the manager from non uipath standard path, no bundled needed anymore.
+      use dotnet build -c Release -p:BundleSeleniumRuntime=true for a bundled package.
     </PackageReleaseNotes>
   </PropertyGroup>
 </Project>

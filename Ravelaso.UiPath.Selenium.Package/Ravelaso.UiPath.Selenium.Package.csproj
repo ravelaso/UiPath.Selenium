@@ -4,6 +4,9 @@
     <Import Project="..\Version.props" />
 
     <PropertyGroup>
+        <!-- Non-bundled variant toggle: set BundleSeleniumRuntime=false to let NuGet/UiPath download Selenium -->
+        <BundleSeleniumRuntime Condition="'$(BundleSeleniumRuntime)' == ''">false</BundleSeleniumRuntime>
+
         <!-- Build Counter (unique per build: HHMM format - hours and minutes) -->
         <BuildCounter>$([System.DateTime]::UtcNow.ToString("HHmm"))</BuildCounter>
 
@@ -27,9 +30,9 @@
         <IncludeSource>false</IncludeSource>
         <DeterministicSourcePaths Condition="'$(Configuration)' == 'Release'">true</DeterministicSourcePaths>
 
-        <!-- Runtime Assets: Ensure selenium-manager.exe is included -->
-        <RuntimeIdentifiers>win-x64;win-x86</RuntimeIdentifiers>
-        <IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract>
+        <!-- Runtime Assets: Ensure selenium-manager.exe is included (bundled variant only) -->
+        <RuntimeIdentifiers Condition="'$(BundleSeleniumRuntime)' == 'true'">win-x64;win-x86</RuntimeIdentifiers>
+        <IncludeAllContentForSelfExtract Condition="'$(BundleSeleniumRuntime)' == 'true'">true</IncludeAllContentForSelfExtract>
         <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
     </PropertyGroup>
 
@@ -40,23 +43,35 @@
         </ProjectReference>
     </ItemGroup>
 
-    <!-- Dynamically collect all managed build output and dependencies into lib/{tfm} -->
+    <!-- Non-bundled variant depends on Selenium via NuGet instead of bundling its assemblies -->
+    <ItemGroup Condition="'$(BundleSeleniumRuntime)' != 'true'">
+        <PackageReference Include="Selenium.WebDriver" Version="4.54.0" />
+        <PackageReference Include="Selenium.Support" Version="4.54.0" />
+    </ItemGroup>
+
+    <!-- Dynamically collect all managed build output and dependencies into lib/{tfm} (bundled variant) -->
     <PropertyGroup>
-        <TargetsForTfmSpecificBuildOutput>$(TargetsForTfmSpecificBuildOutput);IncludeAllLocalDependenciesInPackage</TargetsForTfmSpecificBuildOutput>
+        <TargetsForTfmSpecificBuildOutput>$(TargetsForTfmSpecificBuildOutput);IncludeBundledDependenciesInPackage;IncludeCoreInPackage</TargetsForTfmSpecificBuildOutput>
     </PropertyGroup>
 
-    <Target Name="IncludeAllLocalDependenciesInPackage" DependsOnTargets="ResolveReferences">
+    <Target Name="IncludeBundledDependenciesInPackage" DependsOnTargets="ResolveReferences" Condition="'$(BundleSeleniumRuntime)' == 'true'">
         <ItemGroup>
             <BuildOutputInPackage Include="@(ReferenceCopyLocalPaths)" Condition="'%(Extension)' == '.dll' or '%(Extension)' == '.xml'" />
         </ItemGroup>
     </Target>
 
-    <!-- Dynamically collect runtime native assets (e.g. selenium-manager.exe) during packing -->
+    <Target Name="IncludeCoreInPackage" DependsOnTargets="ResolveReferences" Condition="'$(BundleSeleniumRuntime)' != 'true'">
+        <ItemGroup>
+            <BuildOutputInPackage Include="@(ReferenceCopyLocalPaths)" Condition="'%(Filename)' == 'Ravelaso.UiPath.Selenium.Core' and ('%(Extension)' == '.dll' or '%(Extension)' == '.xml')" />
+        </ItemGroup>
+    </Target>
+
+    <!-- Dynamically collect runtime native assets (e.g. selenium-manager.exe) during packing (bundled variant) -->
     <PropertyGroup>
         <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);IncludeRuntimeAssetsInPackage</TargetsForTfmSpecificContentInPackage>
     </PropertyGroup>
 
-    <Target Name="IncludeRuntimeAssetsInPackage" Condition="'$(TargetFramework)' == 'net8.0'">
+    <Target Name="IncludeRuntimeAssetsInPackage" Condition="'$(TargetFramework)' == 'net8.0' and '$(BundleSeleniumRuntime)' == 'true'">
         <ItemGroup>
             <TfmSpecificPackageFile Include="$(TargetDir)runtimes\**\*" Condition="Exists('$(TargetDir)runtimes')">
                 <PackagePath>runtimes/%(RecursiveDir)%(Filename)%(Extension)</PackagePath>
@@ -75,6 +90,3 @@
     </ItemGroup>
 
 </Project>
-
-
-
