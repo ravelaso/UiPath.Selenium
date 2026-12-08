@@ -94,6 +94,32 @@ client.Click(Loc.Tag("button").And.Class("primary").And.Attr("type", "submit"));
 client.Click(Loc.Tag("a").Text("Sign in"));
 ```
 
+## 2.1 Regex locators
+
+Use `Regex` wherever a locator accepts a string. The library evaluates a coarse selector with Selenium and filters candidates in C#.
+
+```csharp
+// Text
+client.Click(Loc.Tag("p").Class("simplify-download__sniffer")
+    .Text(new Regex(@"For Windows \d+/\d+ 64-bit")));
+
+// Attribute value
+client.Click(Loc.Tag("tr").Attr("data-id", new Regex(@"^ORD-\d+$")));
+
+// Tag / Id / Class / Name
+client.Click(Loc.Tag(new Regex("button|a")).Id(new Regex(@"^submit-\d+$")));
+
+// Partial link text
+client.Click(Loc.PartialLinkText(new Regex(@"download", RegexOptions.IgnoreCase)));
+
+// Anchor with regex
+var cell = client.CreateAnchor(Loc.Tag("span").Text(new Regex(@"^\d{2}/\d{2}/\d{4}$")))
+    .Find(Loc.Tag("span").Text(new Regex(@"^-?\d+\.\d{2}$")))
+    .Resolve();
+```
+
+Tip: keep at least one literal condition (tag, class, id) to narrow the coarse selector and avoid scanning the whole DOM.
+
 `Locator` implicitly converts to Selenium `By`, so it can be used directly with client methods.
 
 ## 3. Waits and conditional checks
