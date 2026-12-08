@@ -170,7 +170,7 @@ Use a dedicated (non-default) directory:
 
 ## Main capabilities
 
-Navigation, interaction, waits, anchors, downloads via WebDriver BiDi, uploads, scrolling, tables, zoom, and Shadow DOM.
+Navigation, interaction, waits, anchors, downloads via WebDriver BiDi, uploads, scrolling, tables, zoom, Shadow DOM, and regex locators.
 
 See [Quick Start Examples](docs/QUICKSTART.md) for the full API and code samples.
 
