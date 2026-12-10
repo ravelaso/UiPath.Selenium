@@ -8,21 +8,13 @@ public partial class RavelasoWebClient
 {
     /// <summary>
     /// Downloads a file triggered by the specified element.
-    /// First tries to extract a direct download URL from the element and download it
-    /// over HTTP using the browser cookies. If no URL is available, uses the BiDi download
-    /// flow (requires UseBiDi = true) into a temporary folder and then moves the completed
-    /// file to <paramref name="destinationPath"/>.
+    /// Uses the BiDi download flow, listening to events.
     /// </summary>
-    /// <param name="downloadButton">Locator for the element that triggers the download.</param>
-    /// <param name="destinationPath">Final path where the downloaded file should be saved.</param>
-    /// <param name="beforeStepDelay">Optional delay before this operation. If null, uses GlobalDelay.</param>
-/// <param name="timeout">Optional timeout. Defaults to <see cref="ElementWaitTimeout"/> or 60 seconds.</param>
-    /// <returns>The final path of the downloaded file.</returns>
-    public string DownloadFile(Locator downloadButton, string destinationPath, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
+    public string DownloadFileBiDi(Locator downloadButton, string destinationPath, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
     {
         return DownloadFileAsync(downloadButton, destinationPath, beforeStepDelay, timeout).GetAwaiter().GetResult();
     }
-    public async Task<string> DownloadFileAsync(Locator downloadButton, string destinationPath, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null, CancellationToken cancellationToken = default)
+    private async Task<string> DownloadFileAsync(Locator downloadButton, string destinationPath, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null, CancellationToken cancellationToken = default)
     {
         BeforeStep(beforeStepDelay);
 
@@ -54,6 +46,39 @@ public partial class RavelasoWebClient
 
         var bidi = await GetBiDiAsync(cancellationToken);
         return await DownloadHelper.DownloadViaBiDiAsync(_driver, bidi, element, fullPath, cancellationToken);
+    }
+
+    /// <summary>
+    /// Downloads a file by capturing its URL (via BiDi when needed) and fetching it over HTTP.
+    /// </summary>
+    public string DownloadFile(Locator downloadButton, string destinationPath, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
+    {
+        return DownloadFileFetchAsync(downloadButton, destinationPath, beforeStepDelay, timeout).GetAwaiter().GetResult();
+    }
+
+    private async Task<string> DownloadFileFetchAsync(Locator downloadButton, string destinationPath, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null, CancellationToken cancellationToken = default)
+    {
+        BeforeStep(beforeStepDelay);
+
+        if (downloadButton == null)
+            throw new ArgumentNullException(nameof(downloadButton));
+        if (string.IsNullOrWhiteSpace(destinationPath))
+            throw new ArgumentException("Destination path cannot be empty.", nameof(destinationPath));
+
+        var effectiveTimeout =
+            timeout ?? (ElementWaitTimeout > TimeSpan.Zero ? ElementWaitTimeout : TimeSpan.FromSeconds(60));
+        var fullPath = Path.GetFullPath(destinationPath);
+        var parent = Path.GetDirectoryName(fullPath);
+        if (!string.IsNullOrWhiteSpace(parent))
+            Directory.CreateDirectory(parent);
+
+        var element = WaitElement(downloadButton.ToBy(), effectiveTimeout);
+
+        if (!Options.UseBiDi)
+            throw new NotSupportedException("UseBiDi must be enabled to capture the download URL.");
+
+        var bidi = await GetBiDiAsync(cancellationToken);
+        return await DownloadHelper.DownloadFileFetchAsync(_driver, bidi, element, fullPath, cancellationToken, effectiveTimeout);
     }
 
     /// <summary>
