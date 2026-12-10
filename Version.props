@@ -3,7 +3,7 @@
     <!-- Semantic Versioning -->
     <VersionMajor>0</VersionMajor>
     <VersionMinor>2</VersionMinor>
-    <VersionPatch>8</VersionPatch>
+    <VersionPatch>9</VersionPatch>
     <VersionPrefix>$(VersionMajor).$(VersionMinor).$(VersionPatch)</VersionPrefix>
 
     <!-- NuGet Package Metadata -->
@@ -17,8 +17,8 @@
     <RepositoryType>git</RepositoryType>
     <PackageTags>selenium;uipath;webdriver;automation;net8;net10</PackageTags>
     <PackageReleaseNotes>
-      v0.2.8:
-      Add regex support for Locators and Anchors in test project
+      v0.2.9:
+      Improve BiDi download events
     </PackageReleaseNotes>
   </PropertyGroup>
 </Project>

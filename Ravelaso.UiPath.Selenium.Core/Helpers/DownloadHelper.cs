@@ -267,6 +267,112 @@ internal static class DownloadHelper
         }
     }
 
+    internal static async Task<string> DownloadFileFetchAsync(
+        IWebDriver driver,
+        IBiDi bidi,
+        IWebElement downloadButton,
+        string destinationPath,
+        CancellationToken cancellationToken = default,
+        TimeSpan? timeout = null)
+    {
+        if (driver is not (ChromeDriver or EdgeDriver))
+            throw new NotSupportedException("BiDi downloads require Chrome or Edge.");
+
+        if (downloadButton == null)
+            throw new ArgumentNullException(nameof(downloadButton));
+        if (string.IsNullOrWhiteSpace(destinationPath))
+            throw new ArgumentException("Destination path cannot be empty.", nameof(destinationPath));
+
+        var fullDestination = Path.GetFullPath(destinationPath);
+        var targetDir = Path.GetDirectoryName(fullDestination);
+        if (string.IsNullOrWhiteSpace(targetDir))
+            targetDir = Environment.CurrentDirectory;
+        Directory.CreateDirectory(targetDir);
+
+        var effectiveTimeout = timeout ?? TimeSpan.FromSeconds(60);
+        if (effectiveTimeout <= TimeSpan.Zero)
+            effectiveTimeout = TimeSpan.FromSeconds(60);
+
+        Console.WriteLine($"[DownloadFetch] Started. Destination: {fullDestination}");
+
+        if (bidi == null)
+            throw new NotSupportedException("BiDi is required to capture the download URL.");
+
+        Console.WriteLine("[DownloadFetch] URL source: bidi (downloadWillBegin) only; capturing via BiDi.");
+
+        var completion = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        string? capturedUrl = null;
+
+        try
+        {
+            Console.WriteLine("[DownloadFetch] Configuring BiDi download behavior (denied).");
+            await bidi.Browser.SetDownloadBehaviorAsync(
+                new DownloadBehaviorDenied(),
+                new SetDownloadBehaviorOptions(),
+                cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            throw new InvalidOperationException("Unable to configure BiDi download behavior.", ex);
+        }
+
+        await using var subscription = await bidi.BrowsingContext.DownloadWillBegin.SubscribeAsync(e =>
+        {
+            if (!string.IsNullOrWhiteSpace(e.Url))
+            {
+                capturedUrl = e.Url;
+                Console.WriteLine($"[DownloadFetch] URL source: bidi (downloadWillBegin). URL: {e.Url}");
+                completion.TrySetResult(e.Url);
+            }
+        }, cancellationToken).ConfigureAwait(false);
+
+        try
+        {
+            Console.WriteLine("[DownloadFetch] Configuring BiDi download behavior (denied).");
+            // already configured above
+
+            Console.WriteLine("[DownloadFetch] Clicking download button.");
+            downloadButton.Click();
+
+            Console.WriteLine($"[DownloadFetch] Waiting for download URL (timeout: {effectiveTimeout}).");
+            using var reg = cancellationToken.Register(() => completion.TrySetCanceled(cancellationToken));
+            var finished = await Task.WhenAny(completion.Task, Task.Delay(effectiveTimeout, cancellationToken)).ConfigureAwait(false);
+
+            if (finished != completion.Task)
+            {
+                Console.WriteLine("[DownloadFetch] Timed out waiting for download URL.");
+                throw new TimeoutException("Timed out waiting for the download URL.");
+            }
+
+            var downloadUrl = await completion.Task.ConfigureAwait(false);
+            if (string.IsNullOrWhiteSpace(downloadUrl))
+            {
+                Console.WriteLine("[DownloadFetch] BiDi did not expose a download URL.");
+                throw new InvalidOperationException("BiDi did not expose a download URL.");
+            }
+
+            Console.WriteLine("[DownloadFetch] Fetching URL...");
+            DownloadHttp(driver, downloadUrl, fullDestination, effectiveTimeout);
+            Console.WriteLine($"[DownloadFetch] Complete: {fullDestination}");
+            return fullDestination;
+        }
+        finally
+        {
+            Console.WriteLine("[DownloadFetch] Restoring download behavior.");
+            try
+            {
+                await bidi.Browser.SetDownloadBehaviorAsync(
+                    DownloadBehavior.Default,
+                    new SetDownloadBehaviorOptions(),
+                    cancellationToken).ConfigureAwait(false);
+            }
+            catch
+            {
+                // Best-effort restore.
+            }
+        }
+    }
+
     /*
     public static string DownloadViaCdp(IWebDriver driver, IWebElement downloadButton, string destinationPath, TimeSpan timeout)
     {
