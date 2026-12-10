@@ -1,20 +1,23 @@
 // ReSharper disable CheckNamespace
 using System.Threading;
 using System.Threading.Tasks;
+using OpenQA.Selenium.BiDi;
+using OpenQA.Selenium.BiDi.Browser;
+using OpenQA.Selenium.BiDi.BrowsingContext;
 
 namespace Ravelaso.UiPath.Selenium.Core;
 
 public partial class RavelasoWebClient
 {
     /// <summary>
-    /// Downloads a file triggered by the specified element.
-    /// Uses the BiDi download flow, listening to events.
+    /// Downloads a file triggered by the specified element using BiDi (allowed behavior + file watcher).
     /// </summary>
-    public string DownloadFileBiDi(Locator downloadButton, string destinationPath, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
+    public string DownloadFile(Locator downloadButton, string destinationPath, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
     {
         return DownloadFileAsync(downloadButton, destinationPath, beforeStepDelay, timeout).GetAwaiter().GetResult();
     }
-    private async Task<string> DownloadFileAsync(Locator downloadButton, string destinationPath, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null, CancellationToken cancellationToken = default)
+
+    public async Task<string> DownloadFileAsync(Locator downloadButton, string destinationPath, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null, CancellationToken cancellationToken = default)
     {
         BeforeStep(beforeStepDelay);
 
@@ -24,39 +27,38 @@ public partial class RavelasoWebClient
             throw new ArgumentException("Destination path cannot be empty.", nameof(destinationPath));
 
         var effectiveTimeout =
-            timeout ?? (ElementWaitTimeout > TimeSpan.Zero ? ElementWaitTimeout : TimeSpan.FromSeconds(60));
+            timeout ?? (ElementWaitTimeout > TimeSpan.Zero ? ElementWaitTimeout : TimeSpan.FromHours(1));
         var fullPath = Path.GetFullPath(destinationPath);
         var parent = Path.GetDirectoryName(fullPath);
         if (!string.IsNullOrWhiteSpace(parent))
             Directory.CreateDirectory(parent);
 
         var element = WaitElement(downloadButton.ToBy(), effectiveTimeout);
-        
-        // var url = DownloadHelper.TryGetDownloadUrl(_driver, element);
-        //
-        //
-        // if (!string.IsNullOrWhiteSpace(url))
-        // {
-        //     DownloadHelper.DownloadHttp(_driver, url, fullPath, effectiveTimeout);
-        //     return fullPath;
-        // }
 
         if (!Options.UseBiDi)
             throw new NotSupportedException("Button-triggered downloads require UseBiDi = true.");
 
         var bidi = await GetBiDiAsync(cancellationToken);
-        return await DownloadHelper.DownloadViaBiDiAsync(_driver, bidi, element, fullPath, cancellationToken);
+        return await DownloadHelper.DownloadViaBiDiWithWatcherAsync(_driver, bidi, element, fullPath, cancellationToken, effectiveTimeout);
     }
+
+    /*
+    // Previous download variants (kept for reference):
+    // - DownloadFileBidi / DownloadFileBidiAsync  (BiDi file flow, event-based)
+    // - DownloadFileFetch / DownloadFileFetchAsync (capture URL + HTTP fetch)
+    // - DownloadFromUrl
+    // - TryGetDownloadUrl
+    */
 
     /// <summary>
-    /// Downloads a file by capturing its URL (via BiDi when needed) and fetching it over HTTP.
+    /// Debug download: runs the BiDi file flow but subscribes to browser/network/log events and prints them.
     /// </summary>
-    public string DownloadFile(Locator downloadButton, string destinationPath, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
+    public string DebugDownload(Locator downloadButton, string destinationPath, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
     {
-        return DownloadFileFetchAsync(downloadButton, destinationPath, beforeStepDelay, timeout).GetAwaiter().GetResult();
+        return DebugDownloadAsync(downloadButton, destinationPath, beforeStepDelay, timeout).GetAwaiter().GetResult();
     }
 
-    private async Task<string> DownloadFileFetchAsync(Locator downloadButton, string destinationPath, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null, CancellationToken cancellationToken = default)
+    public async Task<string> DebugDownloadAsync(Locator downloadButton, string destinationPath, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null, CancellationToken cancellationToken = default)
     {
         BeforeStep(beforeStepDelay);
 
@@ -66,7 +68,7 @@ public partial class RavelasoWebClient
             throw new ArgumentException("Destination path cannot be empty.", nameof(destinationPath));
 
         var effectiveTimeout =
-            timeout ?? (ElementWaitTimeout > TimeSpan.Zero ? ElementWaitTimeout : TimeSpan.FromSeconds(60));
+            timeout ?? (ElementWaitTimeout > TimeSpan.Zero ? ElementWaitTimeout : TimeSpan.FromHours(1));
         var fullPath = Path.GetFullPath(destinationPath);
         var parent = Path.GetDirectoryName(fullPath);
         if (!string.IsNullOrWhiteSpace(parent))
@@ -75,52 +77,108 @@ public partial class RavelasoWebClient
         var element = WaitElement(downloadButton.ToBy(), effectiveTimeout);
 
         if (!Options.UseBiDi)
-            throw new NotSupportedException("UseBiDi must be enabled to capture the download URL.");
+            throw new NotSupportedException("UseBiDi must be enabled for DebugDownload.");
 
         var bidi = await GetBiDiAsync(cancellationToken);
-        return await DownloadHelper.DownloadFileFetchAsync(_driver, bidi, element, fullPath, cancellationToken, effectiveTimeout);
+
+        var targetDir = Path.GetDirectoryName(fullPath);
+        if (string.IsNullOrWhiteSpace(targetDir))
+            targetDir = Environment.CurrentDirectory;
+        Directory.CreateDirectory(targetDir);
+
+        var beforeFiles = new HashSet<string>(Directory.GetFiles(targetDir), StringComparer.OrdinalIgnoreCase);
+
+        await bidi.Browser.SetDownloadBehaviorAsync(
+            new DownloadBehaviorAllowed(targetDir),
+            new SetDownloadBehaviorOptions(),
+            cancellationToken).ConfigureAwait(false);
+
+        await using var subDownloadWillBegin = await bidi.BrowsingContext.DownloadWillBegin.SubscribeAsync(e =>
+        {
+            Console.WriteLine($"[DebugDownload] DownloadWillBegin: id={e.Download.Id}, file={e.SuggestedFilename}, url={e.Url}, t={DateTime.UtcNow:O}");
+        }, cancellationToken).ConfigureAwait(false);
+
+        await using var subDownloadEnd = await bidi.BrowsingContext.DownloadEnd.SubscribeAsync(e =>
+        {
+            var complete = e as DownloadCompleteEventArgs;
+            var canceled = e as DownloadCanceledEventArgs;
+            Console.WriteLine($"[DebugDownload] DownloadEnd: id={complete?.Download.Id ?? canceled?.Download.Id}, status={(complete != null ? "completed" : "canceled")}, path={complete?.Filepath}, t={DateTime.UtcNow:O}");
+        }, cancellationToken).ConfigureAwait(false);
+
+        await using var subBeforeRequest = await bidi.Network.BeforeRequestSent.SubscribeAsync(e =>
+        {
+            Console.WriteLine($"[DebugDownload] BeforeRequestSent: {e.Request.Method} {e.Request.Url}, t={DateTime.UtcNow:O}");
+        }, cancellationToken).ConfigureAwait(false);
+
+        await using var subResponseStarted = await bidi.Network.ResponseStarted.SubscribeAsync(e =>
+        {
+            Console.WriteLine($"[DebugDownload] ResponseStarted: {e.Response.Status} {e.Response.Url}, t={DateTime.UtcNow:O}");
+        }, cancellationToken).ConfigureAwait(false);
+
+        await using var subResponseCompleted = await bidi.Network.ResponseCompleted.SubscribeAsync(e =>
+        {
+            Console.WriteLine($"[DebugDownload] ResponseCompleted: {e.Response.Status} {e.Response.Url}, t={DateTime.UtcNow:O}");
+        }, cancellationToken).ConfigureAwait(false);
+
+        await using var subFetchError = await bidi.Network.FetchError.SubscribeAsync(e =>
+        {
+            Console.WriteLine($"[DebugDownload] FetchError: {e.ErrorText} {e.Request.Url}, t={DateTime.UtcNow:O}");
+        }, cancellationToken).ConfigureAwait(false);
+
+        await using var subLog = await bidi.Log.EntryAdded.SubscribeAsync(e =>
+        {
+            Console.WriteLine($"[DebugDownload] Log: [{e.Level}] {e.Text}, t={DateTime.UtcNow:O}");
+        }, cancellationToken).ConfigureAwait(false);
+
+        try
+        {
+            Console.WriteLine("[DebugDownload] Clicking download button.");
+            element.Click();
+
+            var sw = DateTime.UtcNow;
+            string? completedFile = null;
+            while (DateTime.UtcNow - sw < effectiveTimeout)
+            {
+                var candidates = Directory.GetFiles(targetDir)
+                    .Where(f => !new[] { ".crdownload", ".tmp", ".part", ".download" }.Contains(Path.GetExtension(f), StringComparer.OrdinalIgnoreCase))
+                    .OrderByDescending(File.GetLastWriteTimeUtc)
+                    .FirstOrDefault();
+
+                if (!string.IsNullOrWhiteSpace(candidates) && File.Exists(candidates))
+                {
+                    completedFile = candidates;
+                    break;
+                }
+
+                await Task.Delay(250, cancellationToken).ConfigureAwait(false);
+            }
+
+            if (string.IsNullOrWhiteSpace(completedFile) || !File.Exists(completedFile))
+                throw new TimeoutException($"Download did not complete. Target folder: {targetDir}.");
+
+            if (!string.Equals(completedFile, fullPath, StringComparison.OrdinalIgnoreCase))
+            {
+                if (File.Exists(fullPath))
+                    File.Delete(fullPath);
+                File.Move(completedFile, fullPath, overwrite: true);
+            }
+
+            Console.WriteLine($"[DebugDownload] Complete: {fullPath}");
+            return fullPath;
+        }
+        finally
+        {
+            try
+            {
+                await bidi.Browser.SetDownloadBehaviorAsync(
+                    DownloadBehavior.Default,
+                    new SetDownloadBehaviorOptions(),
+                    cancellationToken).ConfigureAwait(false);
+            }
+            catch
+            {
+                // Best-effort restore.
+            }
+        }
     }
-
-    /// <summary>
-    /// Downloads a file from a direct URL using the browser cookies/session.
-    /// </summary>
-    public string DownloadFromUrl(string url, string destinationPath, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
-    {
-        BeforeStep(beforeStepDelay);
-
-        if (string.IsNullOrWhiteSpace(url))
-            throw new ArgumentException("URL cannot be empty.", nameof(url));
-        if (string.IsNullOrWhiteSpace(destinationPath))
-            throw new ArgumentException("Destination path cannot be empty.", nameof(destinationPath));
-
-        var effectiveTimeout =
-            timeout ?? (ElementWaitTimeout > TimeSpan.Zero ? ElementWaitTimeout : TimeSpan.FromSeconds(60));
-        var fullPath = Path.GetFullPath(destinationPath);
-        var parent = Path.GetDirectoryName(fullPath);
-        if (!string.IsNullOrWhiteSpace(parent))
-            Directory.CreateDirectory(parent);
-
-        DownloadHelper.DownloadHttp(_driver, url, fullPath, effectiveTimeout);
-        return fullPath;
-    }
-
-    /// <summary>
-    /// Tries to extract a download URL from an element without triggering the download.
-    /// </summary>
-    public string? TryGetDownloadUrl(Locator downloadButton)
-    {
-        BeforeStep();
-
-        if (downloadButton == null)
-            throw new ArgumentNullException(nameof(downloadButton));
-
-        var element = WaitElement(downloadButton.ToBy(), ElementWaitTimeout);
-        return DownloadHelper.TryGetDownloadUrl(_driver, element);
-    }
-
 }
-
-
-
-
-

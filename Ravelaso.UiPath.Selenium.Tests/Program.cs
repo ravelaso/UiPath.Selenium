@@ -13,40 +13,39 @@ internal class Program
             WebBrowser = WebBrowser.Edge,
             Maximize = true,
             Headless = false,
-            // DebuggerAddress = "localhost:4322",
+            // DebuggerAddress = "localhost:4321"
             // CopyExtensions = true,
             // UserDataDir = @"C:\Temp\EdgeDebug"
         };
         // BrowserLauncher.Launch(options);
         var client = new RavelasoWebClient(options);
-        
+
         // Downloads
-        
+
         // client.Navigate("https://www.jetbrains.com/rider/download/");
         //
         // client.DownloadFile(
         //     Loc.Attr("href", "/rider/download/download-thanks.html?platform=windows").Tag("a"),
         //     @"C:\Data\Rider.exe");
         //
-        client.Navigate("https://www.google.com/intl/en_uk/chrome/");
-        
-        var dBut = Loc.Id("download-simplify");
+        client.Navigate("https://opc.dhlparcel.nl/loadcarrier/party-export");
 
-        var rex = Loc.Tag("p").Class(new Regex(@"simplify-download__sniffer"))
-            .Text(new Regex(@"For Windows \d+/\d+ 64-bit"));
 
-        client.Exists(rex);
-        client.DownloadFile(dBut, @"C:\Data\ChromeInstall.exe");
-        
-        
+        var exportButton = Loc.Tag("button").Attr("data-test", "export-data-btn");
+        client.Click(exportButton);
+        var dlButton = Loc.Tag("li").Attr("data-test", "download-csv");
+
+        var savedPath = client.DebugDownload(dlButton,
+            @"C:\Data\Export.csv",
+            TimeSpan.FromSeconds(2));
+
         // Uploads
-        
+
         // client.Navigate("https://practice.expandtesting.com/upload");
         //
         // client.UploadFile(Loc.Id("fileInput"), @"C:\Data\hello.txt");
         //
         // client.Click(Loc.Id("fileSubmit"));
         //
-
     }
 }
