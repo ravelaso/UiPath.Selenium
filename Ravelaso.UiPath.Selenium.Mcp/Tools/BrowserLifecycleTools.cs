@@ -8,7 +8,7 @@ namespace Ravelaso.UiPath.Selenium.Mcp.Tools;
 [McpServerToolType]
 public static class BrowserLifecycleTools
 {
-    [McpServerTool, Description("Start a browser session. browser: Chrome|Edge|Firefox. headless defaults to false so you can watch. debuggerAddress attaches to an already-running browser (e.g. localhost:9222). Call browser_api_reference or read the 'readme'/'quickstart' resources to learn the RavelasoWebClient API before writing code.")]
+    [McpServerTool, Description("Start a browser session. browser: Chrome|Edge|Firefox. headless defaults to false so you can watch. debuggerAddress attaches to an already-running browser (e.g. localhost:9222). Read the 'readme'/'quickstart'/'api-reference' resources to learn the RavelasoWebClient API before writing code.")]
     public static string BrowserStart(
         BrowserSession session,
         [Description("Browser to launch: Chrome, Edge, or Firefox.")] string browser = "Edge",
@@ -25,6 +25,6 @@ public static class BrowserLifecycleTools
     [McpServerTool, Description("Stop and dispose the current browser session.")]
     public static string BrowserStop(BrowserSession session) => session.Stop();
 
-    [McpServerTool, Description("Get the status of the current browser session (URL, title).")]
+    [McpServerTool(ReadOnly = true), Description("Get the status of the current browser session (URL, title).")]
     public static string BrowserStatus(BrowserSession session) => session.Status();
 }

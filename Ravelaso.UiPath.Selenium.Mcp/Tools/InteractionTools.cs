@@ -43,7 +43,7 @@ public static class InteractionTools
         catch (Exception ex) { return $"Type failed: {ex.Message}"; }
     }
 
-    [McpServerTool, Description("Get text content of an element located by strategy+value.")]
+    [McpServerTool(ReadOnly = true), Description("Get text content of an element located by strategy+value.")]
     public static string BrowserGetText(
         BrowserSession session,
         [Description("Strategy: id, name, css, xpath, tag, text, class, attr.")] string strategy,
@@ -59,7 +59,7 @@ public static class InteractionTools
         catch (Exception ex) { return $"GetText failed: {ex.Message}"; }
     }
 
-    [McpServerTool, Description("Get an attribute value of an element located by strategy+value.")]
+    [McpServerTool(ReadOnly = true), Description("Get an attribute value of an element located by strategy+value.")]
     public static string BrowserGetAttribute(
         BrowserSession session,
         [Description("Strategy: id, name, css, xpath, tag, text, class, attr.")] string strategy,
@@ -76,7 +76,7 @@ public static class InteractionTools
         catch (Exception ex) { return $"GetAttribute failed: {ex.Message}"; }
     }
 
-    [McpServerTool, Description("Wait for an element to appear (seconds). Returns true/false.")]
+    [McpServerTool(ReadOnly = true), Description("Wait for an element to appear (seconds). Returns true/false.")]
     public static string BrowserWaitFor(
         BrowserSession session,
         [Description("Strategy: id, name, css, xpath, tag, text, class, attr.")] string strategy,

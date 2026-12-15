@@ -8,7 +8,7 @@ namespace Ravelaso.UiPath.Selenium.Mcp.Tools;
 [McpServerToolType]
 public static class DiscoveryTools
 {
-    [McpServerTool, Description("Find elements on the current page. strategy: id|name|css|xpath|tag|text|class|attr. For 'attr', pass attributeName too. Returns tag, text, attributes, and a suggested Loc.* expression per element. Read the 'readme' or 'quickstart' resource for the RavelasoWebClient API.")]
+    [McpServerTool(ReadOnly = true), Description("Find elements on the current page. strategy: id|name|css|xpath|tag|text|class|attr. For 'attr', pass attributeName too. Returns tag, text, attributes, and a suggested Loc.* expression per element. Read the 'readme' or 'quickstart' resource for the RavelasoWebClient API.")]
     public static string BrowserFindElements(
         BrowserSession session,
         [Description("Strategy: id, name, css, xpath, tag, text, class, attr.")] string strategy,
@@ -34,7 +34,7 @@ public static class DiscoveryTools
         return McpHelpers.ToJson(new { strategy, value, count = elements.Count, returned = list.Count, elements = list });
     }
 
-    [McpServerTool, Description("Get detailed info for a single element located by strategy+value (first match).")]
+    [McpServerTool(ReadOnly = true), Description("Get detailed info for a single element located by strategy+value (first match).")]
     public static string BrowserGetElement(
         BrowserSession session,
         [Description("Strategy: id, name, css, xpath, tag, text, class, attr.")] string strategy,
@@ -72,7 +72,7 @@ public static class DiscoveryTools
         }
     }
 
-    [McpServerTool, Description("List all input/textarea/select elements on the page (useful for finding login fields).")]
+    [McpServerTool(ReadOnly = true), Description("List all input/textarea/select elements on the page (useful for finding login fields).")]
     public static string BrowserListInputs(BrowserSession session)
     {
         var driver = session.Client.Driver;
@@ -81,7 +81,7 @@ public static class DiscoveryTools
         return McpHelpers.ToJson(new { count = els.Count, elements = list });
     }
 
-    [McpServerTool, Description("List all button and submit input elements on the page.")]
+    [McpServerTool(ReadOnly = true), Description("List all button and submit input elements on the page.")]
     public static string BrowserListButtons(BrowserSession session)
     {
         var driver = session.Client.Driver;
@@ -90,7 +90,7 @@ public static class DiscoveryTools
         return McpHelpers.ToJson(new { count = els.Count, elements = list });
     }
 
-    [McpServerTool, Description("List all interactive/clickable elements (links, buttons, menuitems, and elements with data-t-id, ng-click, ui-sref, role, tabindex). Use this to discover navigation menus and clickable UI in SPAs where plain link/button lists are empty.")]
+    [McpServerTool(ReadOnly = true), Description("List all interactive/clickable elements (links, buttons, menuitems, and elements with data-t-id, ng-click, ui-sref, role, tabindex). Use this to discover navigation menus and clickable UI in SPAs where plain link/button lists are empty.")]
     public static string BrowserListInteractive(BrowserSession session,
         [Description("Max number of elements to return.")] int limit = 60)
     {
@@ -117,7 +117,7 @@ public static class DiscoveryTools
         }
     }
 
-    [McpServerTool, Description("Wait until visible text appears on the page (useful for SPA render timing). Returns true if found within timeout.")]
+    [McpServerTool(ReadOnly = true), Description("Wait until visible text appears on the page (useful for SPA render timing). Returns true if found within timeout.")]
     public static string BrowserWaitForText(BrowserSession session,
         [Description("Text to wait for (substring).")] string text,
         [Description("Timeout in seconds.")] int timeoutSeconds = 10)
@@ -140,7 +140,7 @@ public static class DiscoveryTools
         return McpHelpers.ToJson(new { found = false, count = 0 });
     }
 
-    [McpServerTool, Description("Check whether an element exists. strategy+value locate it; returns true/false (no throw).")]
+    [McpServerTool(ReadOnly = true), Description("Check whether an element exists. strategy+value locate it; returns true/false (no throw).")]
     public static string BrowserExists(
         BrowserSession session,
         [Description("Strategy: id, name, css, xpath, tag, text, class, attr.")] string strategy,
