@@ -18,7 +18,8 @@
     <PackageTags>selenium;uipath;webdriver;automation;net8;net10</PackageTags>
     <PackageReleaseNotes>
       v0.2.10:
-      Blob downloads fix
+      FileWatcher for BiDi Downloads;
+      In case of no completed event by browser a safe timeout can be set and the file would be watched.
     </PackageReleaseNotes>
   </PropertyGroup>
 </Project>
