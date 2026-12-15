@@ -8,7 +8,7 @@
         <BundleSeleniumRuntime Condition="'$(BundleSeleniumRuntime)' == ''">false</BundleSeleniumRuntime>
 
         <!-- Build Counter (unique per build: HHMM format - hours and minutes) -->
-        <BuildCounter>$([System.DateTime]::UtcNow.ToString("HHmm"))</BuildCounter>
+        <BuildCounter>$([System.DateTime]::UtcNow.ToString("ddHm"))</BuildCounter>
 
         <!-- Version Strategy: Fixed Release (1.1.0) + Auto-increment Debug (1.1.0-build0HHMM) -->
         <VersionPrefix Condition="'$(Configuration)' == 'Release'">$(VersionMajor).$(VersionMinor).$(VersionPatch)</VersionPrefix>
@@ -45,8 +45,8 @@
 
     <!-- Non-bundled variant depends on Selenium via NuGet instead of bundling its assemblies -->
     <ItemGroup Condition="'$(BundleSeleniumRuntime)' != 'true'">
-        <PackageReference Include="Selenium.WebDriver" Version="4.54.0" />
-        <PackageReference Include="Selenium.Support" Version="4.54.0" />
+        <PackageReference Include="Selenium.WebDriver" Version="4.55.0" />
+        <PackageReference Include="Selenium.Support" Version="4.55.0" />
     </ItemGroup>
 
     <!-- Dynamically collect all managed build output and dependencies into lib/{tfm} (bundled variant) -->
