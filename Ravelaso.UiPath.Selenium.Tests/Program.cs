@@ -35,7 +35,7 @@ internal class Program
         client.Click(exportButton);
         var dlButton = Loc.Tag("li").Attr("data-test", "download-csv");
 
-        var savedPath = client.DebugDownload(dlButton,
+        var savedPath = client.DownloadFile(dlButton,
             @"C:\Data\Export.csv",
             TimeSpan.FromSeconds(2));
 
