@@ -27,6 +27,7 @@ public class BrowserOptionsTests
         Assert.Equal(TimeSpan.FromSeconds(10), options.ElementWaitTimeout);
         Assert.Null(options.BinaryPath);
         Assert.Empty(options.ExtraArguments);
+        Assert.True(options.UseBiDi);
     }
 
     /// <summary>

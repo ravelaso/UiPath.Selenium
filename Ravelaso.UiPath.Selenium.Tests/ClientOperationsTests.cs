@@ -21,6 +21,8 @@ public class ClientOperationsTests : IDisposable
         };
 
         _client = new RavelasoWebClient(WebBrowser.Edge, options);
+        Assert.NotNull(_client);
+        _client.Quit();
     }
 
     private RavelasoWebClient Client

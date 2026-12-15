@@ -20,6 +20,7 @@
 
     <ItemGroup>
         <ProjectReference Include="..\Ravelaso.UiPath.Selenium.Core\Ravelaso.UiPath.Selenium.Core.csproj" />
+<!--        <ProjectReference Include="..\Ravelaso.UiPath.Selenium.Mcp\Ravelaso.UiPath.Selenium.Mcp.csproj" />-->
     </ItemGroup>
 
 </Project>

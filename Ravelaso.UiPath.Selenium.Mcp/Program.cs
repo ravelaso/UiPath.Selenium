@@ -20,6 +20,7 @@ builder.Services
 
 builder.Services.Configure<ModelContextProtocol.Server.McpServerOptions>(options =>
 {
+    
     options.ServerInstructions =
         "Ravelaso.UiPath.Selenium MCP: do not write Selenium code directly. " +
         "For browser automation, call server_info first, then read the readme, quickstart, and agent-guide resources. " +
