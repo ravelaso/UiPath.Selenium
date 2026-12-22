@@ -12,6 +12,9 @@ namespace Ravelaso.UiPath.Selenium.Core;
 
 internal static class DownloadHelper
 {
+    private static readonly TimeSpan WatcherPollInterval = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan EventGracePeriod = TimeSpan.FromSeconds(2);
+
     public static string? TryGetDownloadUrl(IWebDriver driver, IWebElement element)
     {
         foreach (var attr in new[] { "href", "data-href", "data-url", "data-download-url", "data-src", "data-file" })
@@ -644,45 +647,37 @@ internal static class DownloadHelper
                 if (completion.Task.IsFaulted)
                     completion.Task.GetAwaiter().GetResult();
 
-                // Event-driven fast path.
-                if (completion.Task.IsCompletedSuccessfully)
+                if (completion.Task.IsCompletedSuccessfully && File.Exists(completion.Task.Result))
                 {
-                    var eventPath = completion.Task.Result;
-                    if (!string.IsNullOrWhiteSpace(eventPath) && File.Exists(eventPath))
-                    {
-                        completedFile = eventPath;
-                        RavelasoLog.Info($"[DownloadFile] Completed via event: {completedFile}");
-                        break;
-                    }
-                }
-
-                // File watcher: prefer the suggested filename from downloadWillBegin.
-                if (!string.IsNullOrWhiteSpace(suggestedFileName))
-                {
-                    var suggestedPath = Path.Combine(targetDir, suggestedFileName);
-                    if (File.Exists(suggestedPath))
-                    {
-                        completedFile = suggestedPath;
-                        RavelasoLog.Info($"[DownloadFile] Completed via file watcher (suggested name): {completedFile}");
-                        break;
-                    }
-                }
-
-                // Fallback: any new non-temporary file.
-                var candidates = Directory.GetFiles(targetDir)
-                    .Where(f => !beforeFiles.Contains(f, StringComparer.OrdinalIgnoreCase))
-                    .Where(f => !new[] { ".crdownload", ".tmp", ".part", ".download" }.Contains(Path.GetExtension(f), StringComparer.OrdinalIgnoreCase))
-                    .OrderByDescending(File.GetLastWriteTimeUtc)
-                    .FirstOrDefault();
-
-                if (!string.IsNullOrWhiteSpace(candidates) && File.Exists(candidates))
-                {
-                    completedFile = candidates;
-                    RavelasoLog.Info($"[DownloadFile] Completed via file watcher (new file): {completedFile}");
+                    completedFile = completion.Task.Result;
+                    RavelasoLog.Info($"[DownloadFile] Completed via event: {completedFile}");
                     break;
                 }
 
-                await Task.Delay(500, cancellationToken).ConfigureAwait(false);
+                var candidate = FindCandidateFile(targetDir, suggestedFileName, beforeFiles);
+                if (candidate != null)
+                {
+                    RavelasoLog.Debug($"[DownloadFile] File found: {candidate}. Waiting up to {EventGracePeriod.TotalSeconds}s for the completion event.");
+
+                    await Task.WhenAny(completion.Task, Task.Delay(EventGracePeriod, cancellationToken)).ConfigureAwait(false);
+
+                    if (completion.Task.IsFaulted)
+                        completion.Task.GetAwaiter().GetResult();
+
+                    if (completion.Task.IsCompletedSuccessfully && File.Exists(completion.Task.Result))
+                    {
+                        completedFile = completion.Task.Result;
+                        RavelasoLog.Info($"[DownloadFile] Completed via event: {completedFile}");
+                    }
+                    else
+                    {
+                        completedFile = candidate;
+                        RavelasoLog.Info($"[DownloadFile] Completed via file watcher: {completedFile}");
+                    }
+                    break;
+                }
+
+                await Task.WhenAny(completion.Task, Task.Delay(WatcherPollInterval, cancellationToken)).ConfigureAwait(false);
             }
 
             if (cancellationToken.IsCancellationRequested)
@@ -722,6 +717,22 @@ internal static class DownloadHelper
                 // Best-effort restore.
             }
         }
+    }
+
+    private static string? FindCandidateFile(string targetDir, string? suggestedFileName, HashSet<string> beforeFiles)
+    {
+        if (!string.IsNullOrWhiteSpace(suggestedFileName))
+        {
+            var suggestedPath = Path.Combine(targetDir, suggestedFileName);
+            if (File.Exists(suggestedPath))
+                return suggestedPath;
+        }
+
+        return Directory.GetFiles(targetDir)
+            .Where(f => !beforeFiles.Contains(f, StringComparer.OrdinalIgnoreCase))
+            .Where(f => !new[] { ".crdownload", ".tmp", ".part", ".download" }.Contains(Path.GetExtension(f), StringComparer.OrdinalIgnoreCase))
+            .OrderByDescending(File.GetLastWriteTimeUtc)
+            .FirstOrDefault();
     }
 
     private static string DescribeFolder(string folder)

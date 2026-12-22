@@ -3,7 +3,7 @@
     <!-- Semantic Versioning -->
     <VersionMajor>0</VersionMajor>
     <VersionMinor>2</VersionMinor>
-    <VersionPatch>11</VersionPatch>
+    <VersionPatch>12</VersionPatch>
     <VersionPrefix>$(VersionMajor).$(VersionMinor).$(VersionPatch)</VersionPrefix>
 
     <!-- NuGet Package Metadata -->

@@ -27,6 +27,7 @@ public partial class RavelasoWebClient : IDisposable
     protected readonly IWebDriver _driver;
 
     private bool _disposed;
+    private readonly string _clientId = Guid.NewGuid().ToString("N")[..8];
     private IBiDi? _bidi;
     private readonly SemaphoreSlim _bidiLock = new(1, 1);
 
@@ -82,11 +83,14 @@ public partial class RavelasoWebClient : IDisposable
     {
         options ??= new();
         options.WebBrowser = webBrowser;
-        RavelasoLog.Configure(options.EnableFileLogging, options.LogDirectory);
+        RavelasoLog.Configure(options.EnableFileLogging, options.LogDirectory, options.EnableLibraryLogging, options.LibraryLogLevel);
+        SeleniumLogBridge.Configure(options.EnableFileLogging && options.EnableSeleniumLogging, options.SeleniumLogLevel);
 
         WebBrowser = webBrowser;
         Options = options;
         _driver = BrowserDriverFactory.Create(webBrowser, options);
+
+        RavelasoLog.Info($"CREATE client={_clientId} browser={webBrowser} headless={options.Headless} incognito={options.Incognito} useBiDi={options.UseBiDi} debuggerAddress={options.DebuggerAddress ?? "none"}");
     }
 
     /// <summary>
@@ -122,7 +126,23 @@ public partial class RavelasoWebClient : IDisposable
     protected IWebElement WaitElement(By locator, TimeSpan? timeout = null)
     {
         var wait = timeout ?? ElementWaitTimeout;
+        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
 
+        try
+        {
+            var element = ResolveElement(locator, wait);
+            RavelasoLog.Debug($"Element found: {locator} in {stopwatch.ElapsedMilliseconds} ms.");
+            return element;
+        }
+        catch (WebDriverException)
+        {
+            RavelasoLog.Debug($"Element not found: {locator} after {stopwatch.ElapsedMilliseconds} ms (timeout {wait.TotalSeconds:0.#}s).");
+            throw;
+        }
+    }
+
+    private IWebElement ResolveElement(By locator, TimeSpan wait)
+    {
         if (wait <= TimeSpan.Zero)
             try
             {
@@ -245,6 +265,8 @@ public partial class RavelasoWebClient : IDisposable
         if (_disposed) return;
         _disposed = true;
 
+        RavelasoLog.Info($"QUIT client={_clientId}");
+
         try
         {
             if (_bidi is not null)
@@ -265,9 +287,9 @@ public partial class RavelasoWebClient : IDisposable
 
             _driver.Quit();
         }
-        catch (WebDriverException)
+        catch (WebDriverException ex)
         {
-            /* Driver already closed */
+            RavelasoLog.Warn($"QUIT client={_clientId}: driver already closed: {ex.Message}");
         }
         finally
         {

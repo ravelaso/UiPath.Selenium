@@ -175,6 +175,27 @@ public class BrowserOptions
     /// </summary>
     public string? LogDirectory { get; set; }
 
+    /// <summary>
+    /// Write the library's own logs (actions, element lookups, errors). When false, nothing is written to the console or the file. Default: true.
+    /// </summary>
+    public bool EnableLibraryLogging { get; set; } = true;
+
+    /// <summary>
+    /// Most detailed library log level written. Default: Debug.
+    /// </summary>
+    public RavelasoLogLevel LibraryLogLevel { get; set; } = RavelasoLogLevel.Debug;
+
+    /// <summary>
+    /// Write Selenium's internal logs to the log file. Selenium output never goes to the console.
+    /// Disabled when <see cref="EnableFileLogging"/> is false. Default: true.
+    /// </summary>
+    public bool EnableSeleniumLogging { get; set; } = true;
+
+    /// <summary>
+    /// Most detailed Selenium log level written. Default: Warn.
+    /// </summary>
+    public RavelasoLogLevel SeleniumLogLevel { get; set; } = RavelasoLogLevel.Warn;
+
     // --- Selenium-level (additive) ---
 
     /// <summary>

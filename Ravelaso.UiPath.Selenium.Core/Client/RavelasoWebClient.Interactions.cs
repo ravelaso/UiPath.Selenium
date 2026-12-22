@@ -25,8 +25,18 @@ public partial class RavelasoWebClient
     public void Click(By locator, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
     {
         BeforeStep(beforeStepDelay);
-        var element = WaitElement(locator, timeout);
-        element.Click();
+        RavelasoLog.Info($"Click: {locator}");
+
+        try
+        {
+            var element = WaitElement(locator, timeout);
+            element.Click();
+        }
+        catch (Exception ex)
+        {
+            RavelasoLog.Error($"Click failed on {locator}: {ex.Message}", ex);
+            throw;
+        }
     }
 
     /// <summary>
@@ -83,19 +93,29 @@ public partial class RavelasoWebClient
     public void Type(By locator, string text, bool clear = true, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
     {
         BeforeStep(beforeStepDelay);
-        var element = WaitElement(locator, timeout);
+        RavelasoLog.Info($"Type into {locator} ({text.Length} characters, clear: {clear})");
 
-        if (clear)
-            try
-            {
-                element.Clear();
-            }
-            catch (InvalidElementStateException)
-            {
-                /* Element not a text input; proceed */
-            }
+        try
+        {
+            var element = WaitElement(locator, timeout);
 
-        element.SendKeys(text);
+            if (clear)
+                try
+                {
+                    element.Clear();
+                }
+                catch (InvalidElementStateException)
+                {
+                    /* Element not a text input; proceed */
+                }
+
+            element.SendKeys(text);
+        }
+        catch (Exception ex)
+        {
+            RavelasoLog.Error($"Type failed on {locator}: {ex.Message}", ex);
+            throw;
+        }
     }
 
     /// <summary>

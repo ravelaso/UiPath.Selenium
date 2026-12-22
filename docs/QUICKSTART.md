@@ -307,7 +307,7 @@ By default, the download fails if a file with the suggested name already exists 
 client.DownloadFile(downloadButton, @"C:\Automation\report.xlsx", overwrite: true);
 ```
 
-Logs are written to the console and to a daily file (`ravelaso-yyyyMMdd.log`) in `C:\Temp\Logs` on Windows, or `<temp>/Logs` on other platforms. Set `BrowserOptions.EnableFileLogging = false` to disable the file, or `BrowserOptions.LogDirectory` to change the folder.
+Download progress and errors are written to the log file. See section 17.
 
 ## 12. Uploads
 
@@ -362,9 +362,48 @@ client.Click(Loc.Tag("button").Attr("data-testid", "shadow-submit"));
 - `DownloadFile` uses WebDriver BiDi; the browser must be able to complete the download.
 - Make sure the destination directory can be created.
 - Increase `fileWatcherTimeout` for large files.
+- Check the log file (section 17) for the browser's download events and the folder contents at the time of failure.
 - Firefox support not tested.
 
 ### Element is not found
 - Increase `ElementWaitTimeout`.
 - Check whether the element is inside a Shadow DOM or iframe.
 - Verify the locator with `Exists` before clicking.
+
+## 17. Logging
+
+The library writes its own logs to the console and to a daily file, `ravelaso-yyyyMMdd.log`. Studio shows console output only during a run, and Orchestrator doesn't store it, so the file is the record to check on a VDE.
+
+- **Default folder**: `C:\Temp\Logs` on Windows, or `<temp>/Logs` on other platforms.
+- **Line format**: `yyyy-MM-dd HH:mm:ss.fff [LEVEL] message`.
+- **What is logged**: client creation (`CREATE`) and quit (`QUIT`), each with a short client ID so you can match them in a day's file. Also each client action (click, type, navigate, download, upload) with its locator or URL, element lookups with the time taken, and failures with their exception. Typed text is never logged.
+
+```csharp
+var options = new BrowserOptions
+{
+    EnableFileLogging = true,                    // false turns off the file for both sources
+    LogDirectory = @"D:\Automation\Logs",        // null uses the default folder
+
+    EnableLibraryLogging = true,                 // false turns off the library's console and file output
+    LibraryLogLevel = RavelasoLogLevel.Debug,    // None, Error, Warn, Info, Debug (default), Trace
+
+    EnableSeleniumLogging = true,                // false turns off Selenium's file output
+    SeleniumLogLevel = RavelasoLogLevel.Warn     // None, Error, Warn (default), Info, Debug, Trace
+};
+
+using var client = new RavelasoWebClient(WebBrowser.Edge, options);
+```
+
+The library's own lines go to the console and, when `EnableFileLogging` is `true`, to the file. `EnableLibraryLogging = false` turns off both. `LibraryLogLevel` drops lines more detailed than the chosen level.
+
+Selenium's internal logs go to the file only, tagged `[Selenium]`, and never to the console. `SeleniumLogLevel` controls them. The default is `Warn`, which keeps only warnings and errors. `Debug` adds command names and results, and `Trace` adds large command payloads and can create big files. Selenium logs are also turned off when `EnableFileLogging` is `false`, because they go only to the file.
+
+Log settings are process-wide. The last client created applies its settings to the whole process.
+
+You can also write your own lines to the same file:
+
+```csharp
+RavelasoLog.Info("Invoice batch started");
+RavelasoLog.Warn("Retrying login");
+RavelasoLog.Error("Export failed", exception);
+```

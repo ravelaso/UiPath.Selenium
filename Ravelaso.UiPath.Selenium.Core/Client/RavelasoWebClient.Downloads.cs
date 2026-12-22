@@ -40,6 +40,7 @@ public partial class RavelasoWebClient
         if (!string.IsNullOrWhiteSpace(parent))
             Directory.CreateDirectory(parent);
 
+        RavelasoLog.Info($"DownloadFile: {downloadButton.ToBy()} -> {fullPath}");
         var element = WaitElement(downloadButton.ToBy());
 
         if (!Options.UseBiDi)
