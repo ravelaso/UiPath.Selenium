@@ -1,7 +1,5 @@
-using System.Text.RegularExpressions;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
-using Ravelaso.UiPath.Selenium.Core;
 
 
 namespace Ravelaso.UiPath.Selenium.Tests;
@@ -55,7 +53,7 @@ internal class Program
     {
 
          var serverPath = Path.Combine(AppContext.BaseDirectory, "Ravelaso.UiPath.Selenium.Mcp.exe");
-
+        
         var transport = new StdioClientTransport(new StdioClientTransportOptions
         {
             Name = "RavelasoSeleniumMcp",

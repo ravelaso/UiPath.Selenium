@@ -1,7 +1,6 @@
 using System.ComponentModel;
 using OpenQA.Selenium;
 using ModelContextProtocol.Server;
-using Ravelaso.UiPath.Selenium.Mcp;
 
 namespace Ravelaso.UiPath.Selenium.Mcp.Tools;
 
@@ -55,11 +54,15 @@ public static class DiscoveryTools
             // Add outerHTML snippet
             try
             {
-                var html = ((OpenQA.Selenium.IJavaScriptExecutor)driver).ExecuteScript("return arguments[0].outerHTML;", el) as string;
+                var html = ((IJavaScriptExecutor)driver).ExecuteScript("return arguments[0].outerHTML;", el) as string;
                 if (html is not null)
                     info["outerHtml"] = McpHelpers.Truncate(html, 1500);
             }
-            catch { }
+            catch
+            {
+                // ignored
+            }
+
             return McpHelpers.ToJson(info);
         }
         catch (NoSuchElementException)
@@ -134,8 +137,16 @@ public static class DiscoveryTools
                 if (els.Count > 0)
                     return McpHelpers.ToJson(new { found = true, count = els.Count });
             }
-            catch { }
-            try { System.Threading.Thread.Sleep(250); } catch { }
+            catch
+            {
+                // ignored
+            }
+
+            try { Thread.Sleep(250); }
+            catch
+            {
+                // ignored
+            }
         }
         return McpHelpers.ToJson(new { found = false, count = 0 });
     }

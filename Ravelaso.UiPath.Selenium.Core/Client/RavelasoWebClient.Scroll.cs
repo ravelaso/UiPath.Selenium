@@ -148,9 +148,9 @@ public partial class RavelasoWebClient
                     list.Add(new ScrollableInfo
                     {
                         Index = Convert.ToInt32(dict["index"]),
-                        Tag = dict["tag"]?.ToString() ?? string.Empty,
-                        Id = dict["id"]?.ToString() ?? string.Empty,
-                        ClassName = dict["className"]?.ToString() ?? string.Empty,
+                        Tag = dict["tag"].ToString() ?? string.Empty,
+                        Id = dict["id"].ToString() ?? string.Empty,
+                        ClassName = dict["className"].ToString() ?? string.Empty,
                         ClientWidth = Convert.ToInt32(dict["clientWidth"]),
                         ClientHeight = Convert.ToInt32(dict["clientHeight"]),
                         ScrollWidth = Convert.ToInt32(dict["scrollWidth"]),
@@ -264,7 +264,10 @@ public partial class RavelasoWebClient
             ((IJavaScriptExecutor)_driver).ExecuteScript("arguments[0].scrollBy(arguments[1], arguments[2]);", element, deltaX, deltaY);
             return true;
         }
-        catch { }
+        catch
+        {
+            // ignored
+        }
 
         // 2) CDP wheel at the element's center
         try
@@ -286,7 +289,10 @@ public partial class RavelasoWebClient
             ExecuteCdp(_driver, "Input.dispatchMouseEvent", parameters);
             return true;
         }
-        catch { }
+        catch
+        {
+            // ignored
+        }
 
         return false;
     }
@@ -330,11 +336,17 @@ public partial class RavelasoWebClient
 
         // 2) Selenium wheel action
         try { new Actions(_driver).ScrollByAmount(deltaX, deltaY).Perform(); return; }
-        catch { }
+        catch
+        {
+            // ignored
+        }
 
         // 3) JavaScript fallback
         try { ((IJavaScriptExecutor)_driver).ExecuteScript("window.scrollBy(arguments[0], arguments[1]);", deltaX, deltaY); }
-        catch { }
+        catch
+        {
+            // ignored
+        }
     }
 
     private bool TryCdpWheel(int deltaX, int deltaY)
@@ -420,13 +432,6 @@ public partial class RavelasoWebClient
         {
             return false;
         }
-    }
-
-    private bool ElementExists(By locator)
-    {
-        try { _driver.FindElement(locator); return true; }
-        catch (NoSuchElementException) { return FindInShadowRoots(locator) != null; }
-        catch { try { return FindInShadowRoots(locator) != null; } catch { return false; } }
     }
 
     private bool CanScroll(int signX, int signY)

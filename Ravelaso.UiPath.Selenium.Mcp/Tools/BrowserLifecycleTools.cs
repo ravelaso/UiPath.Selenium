@@ -1,7 +1,6 @@
 using System.ComponentModel;
 using ModelContextProtocol.Server;
 using Ravelaso.UiPath.Selenium.Core;
-using Ravelaso.UiPath.Selenium.Mcp;
 
 namespace Ravelaso.UiPath.Selenium.Mcp.Tools;
 

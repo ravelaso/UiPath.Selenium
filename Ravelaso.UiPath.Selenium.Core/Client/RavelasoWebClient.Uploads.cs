@@ -1,12 +1,8 @@
 using OpenQA.Selenium;
 using OpenQA.Selenium.BiDi;
 using OpenQA.Selenium.BiDi.BrowsingContext;
-using OpenQA.Selenium.BiDi.Input;
 using OpenQA.Selenium.BiDi.Script;
 using System.Collections.Immutable;
-using System.IO;
-using System.Threading;
-using System.Threading.Tasks;
 
 // ReSharper disable CheckNamespace
 namespace Ravelaso.UiPath.Selenium.Core;
@@ -20,10 +16,9 @@ public partial class RavelasoWebClient
         By locator,
         string filePath,
         bool makeVisible = true,
-        TimeSpan? beforeStepDelay = null,
-        TimeSpan? timeout = null)
+        TimeSpan? beforeStepDelay = null)
     {
-        UploadFileAsync(locator, filePath, makeVisible, beforeStepDelay, timeout, CancellationToken.None)
+        UploadFileAsync(locator, filePath, makeVisible, beforeStepDelay, CancellationToken.None)
             .GetAwaiter().GetResult();
     }
 
@@ -35,7 +30,6 @@ public partial class RavelasoWebClient
         string filePath,
         bool makeVisible = true,
         TimeSpan? beforeStepDelay = null,
-        TimeSpan? timeout = null,
         CancellationToken cancellationToken = default)
     {
         BeforeStep(beforeStepDelay);
@@ -49,7 +43,7 @@ public partial class RavelasoWebClient
         if (!File.Exists(fullPath))
             throw new FileNotFoundException("Upload file not found.", fullPath);
 
-        var element = WaitElement(locator, timeout);
+        var element = WaitElement(locator);
         var isFileInput = string.Equals(
             element.GetAttribute("type"),
             "file",
