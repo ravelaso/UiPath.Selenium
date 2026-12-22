@@ -82,6 +82,7 @@ public partial class RavelasoWebClient : IDisposable
     {
         options ??= new();
         options.WebBrowser = webBrowser;
+        RavelasoLog.Configure(options.EnableFileLogging, options.LogDirectory);
 
         WebBrowser = webBrowser;
         Options = options;

@@ -163,6 +163,18 @@ public class BrowserOptions
     /// </summary>
     public bool StartMaximized { get; set; }
 
+    // --- Logging (additive) ---
+
+    /// <summary>
+    /// Write library logs to a daily log file in <see cref="LogDirectory"/>. Default: true.
+    /// </summary>
+    public bool EnableFileLogging { get; set; } = true;
+
+    /// <summary>
+    /// Folder for log files. Default: null (<c>C:\Temp\Logs</c> on Windows, otherwise <c>&lt;temp&gt;/Logs</c>).
+    /// </summary>
+    public string? LogDirectory { get; set; }
+
     // --- Selenium-level (additive) ---
 
     /// <summary>

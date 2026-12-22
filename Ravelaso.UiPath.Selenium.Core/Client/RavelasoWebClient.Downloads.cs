@@ -11,9 +11,10 @@ public partial class RavelasoWebClient
     /// <param name="destinationPath">Final path where the downloaded file is saved.</param>
     /// <param name="beforeStepDelay">Delay applied before the step starts.</param>
     /// <param name="fileWatcherTimeout">Maximum time to wait for the downloaded file. If null, defaults to 10 minutes.</param>
-    public string DownloadFile(Locator downloadButton, string destinationPath, TimeSpan? beforeStepDelay = null, TimeSpan? fileWatcherTimeout = null)
+    /// <param name="overwrite">If true, deletes an existing destination file before clicking. If false, fails when a file with the suggested name already exists.</param>
+    public string DownloadFile(Locator downloadButton, string destinationPath, TimeSpan? beforeStepDelay = null, TimeSpan? fileWatcherTimeout = null, bool overwrite = false)
     {
-        return DownloadFileAsync(downloadButton, destinationPath, beforeStepDelay, fileWatcherTimeout).GetAwaiter().GetResult();
+        return DownloadFileAsync(downloadButton, destinationPath, beforeStepDelay, fileWatcherTimeout, overwrite: overwrite).GetAwaiter().GetResult();
     }
 
     /// <summary>
@@ -24,7 +25,8 @@ public partial class RavelasoWebClient
     /// <param name="beforeStepDelay">Delay applied before the step starts.</param>
     /// <param name="fileWatcherTimeout">Maximum time to wait for the downloaded file. If null, defaults to 10 minutes.</param>
     /// <param name="cancellationToken">Token to cancel the download.</param>
-    public async Task<string> DownloadFileAsync(Locator downloadButton, string destinationPath, TimeSpan? beforeStepDelay = null, TimeSpan? fileWatcherTimeout = null, CancellationToken cancellationToken = default)
+    /// <param name="overwrite">If true, deletes an existing destination file before clicking. If false, fails when a file with the suggested name already exists.</param>
+    public async Task<string> DownloadFileAsync(Locator downloadButton, string destinationPath, TimeSpan? beforeStepDelay = null, TimeSpan? fileWatcherTimeout = null, CancellationToken cancellationToken = default, bool overwrite = false)
     {
         BeforeStep(beforeStepDelay);
 
@@ -44,7 +46,7 @@ public partial class RavelasoWebClient
             throw new NotSupportedException("Button-triggered downloads require UseBiDi = true.");
 
         var bidi = await GetBiDiAsync(cancellationToken);
-        return await DownloadHelper.DownloadViaBiDiWithWatcherAsync(_driver, bidi, element, fullPath, cancellationToken, fileWatcherTimeout);
+        return await DownloadHelper.DownloadViaBiDiWithWatcherAsync(_driver, bidi, element, fullPath, cancellationToken, fileWatcherTimeout, overwrite);
     }
 
     /*

@@ -301,6 +301,14 @@ Console.WriteLine($"Downloaded: {savedPath}");
 
 `DownloadFile` uses WebDriver BiDi to trigger the browser download and save it to the final destination path. `fileWatcherTimeout` limits only the wait for the downloaded file and defaults to 10 minutes. Locating the download button uses `ElementWaitTimeout`.
 
+By default, the download fails if a file with the suggested name already exists in the destination folder. Pass `overwrite: true` to delete the existing destination file before clicking:
+
+```csharp
+client.DownloadFile(downloadButton, @"C:\Automation\report.xlsx", overwrite: true);
+```
+
+Logs are written to the console and to a daily file (`ravelaso-yyyyMMdd.log`) in `C:\Temp\Logs` on Windows, or `<temp>/Logs` on other platforms. Set `BrowserOptions.EnableFileLogging = false` to disable the file, or `BrowserOptions.LogDirectory` to change the folder.
+
 ## 12. Uploads
 
 `UploadFile` uploads a file using a locator. It tries, in order:
