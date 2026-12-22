@@ -1,7 +1,6 @@
 using OpenQA.Selenium;
 using OpenQA.Selenium.BiDi;
 using OpenQA.Selenium.Support.UI;
-using System.Threading;
 
 // ReSharper disable MethodOverloadWithOptionalParameter
 // ReSharper disable CheckNamespace

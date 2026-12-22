@@ -1,9 +1,5 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Text.Json;
 using OpenQA.Selenium;
-using Ravelaso.UiPath.Selenium.Core;
 
 namespace Ravelaso.UiPath.Selenium.Mcp;
 
@@ -144,7 +140,10 @@ internal static class McpHelpers
                         suggestions.Add(new LocatorSuggestion("CssPath", "Loc.Css(\"" + Escape(css) + "\")", c, c == 1));
                 }
             }
-            catch { }
+            catch
+            {
+                // ignored
+            }
         }
 
         var verified = suggestions.Where(s => s.MatchCount >= 1).ToList();
@@ -172,7 +171,10 @@ internal static class McpHelpers
                     result[kv.Key] = kv.Value?.ToString();
             }
         }
-        catch { }
+        catch
+        {
+            // ignored
+        }
 
         if (result.Count == 0)
         {

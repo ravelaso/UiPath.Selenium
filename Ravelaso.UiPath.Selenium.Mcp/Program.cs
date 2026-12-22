@@ -18,7 +18,7 @@ builder.Services
     .WithToolsFromAssembly()
     .WithResourcesFromAssembly();
 
-builder.Services.Configure<ModelContextProtocol.Server.McpServerOptions>(options =>
+builder.Services.Configure<McpServerOptions>(options =>
 {
     options.ServerInfo = new ModelContextProtocol.Protocol.Implementation
     {

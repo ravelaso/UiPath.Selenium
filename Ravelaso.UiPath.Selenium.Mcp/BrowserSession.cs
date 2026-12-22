@@ -1,4 +1,3 @@
-using System;
 using Ravelaso.UiPath.Selenium.Core;
 
 namespace Ravelaso.UiPath.Selenium.Mcp;
@@ -28,7 +27,7 @@ public sealed class BrowserSession
         }
     }
 
-    public string Start(Ravelaso.UiPath.Selenium.Core.WebBrowser browser, bool headless, string? debuggerAddress, int? remoteDebuggingPort)
+    public string Start(WebBrowser browser, bool headless, string? debuggerAddress, int? remoteDebuggingPort)
     {
         lock (_lock)
         {

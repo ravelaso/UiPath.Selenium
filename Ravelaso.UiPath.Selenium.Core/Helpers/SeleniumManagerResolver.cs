@@ -1,8 +1,6 @@
-using System;
-using System.IO;
 using System.Runtime.InteropServices;
-using System.Threading;
 
+// ReSharper disable once CheckNamespace
 namespace Ravelaso.UiPath.Selenium.Core;
 
 /// <summary>

@@ -1,12 +1,8 @@
 using OpenQA.Selenium;
 using OpenQA.Selenium.BiDi;
 using OpenQA.Selenium.BiDi.BrowsingContext;
-using OpenQA.Selenium.BiDi.Input;
 using OpenQA.Selenium.BiDi.Script;
 using System.Collections.Immutable;
-using System.IO;
-using System.Threading;
-using System.Threading.Tasks;
 
 // ReSharper disable CheckNamespace
 namespace Ravelaso.UiPath.Selenium.Core;

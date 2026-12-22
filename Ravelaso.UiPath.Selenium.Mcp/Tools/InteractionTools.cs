@@ -1,7 +1,5 @@
 using System.ComponentModel;
-using OpenQA.Selenium;
 using ModelContextProtocol.Server;
-using Ravelaso.UiPath.Selenium.Mcp;
 
 namespace Ravelaso.UiPath.Selenium.Mcp.Tools;
 

@@ -1,10 +1,8 @@
-using System.Diagnostics;
 using System.Net;
 using System.Text.RegularExpressions;
 using OpenQA.Selenium;
 using OpenQA.Selenium.Chrome;
 using OpenQA.Selenium.Edge;
-using OpenQA.Selenium.Firefox;
 using OpenQA.Selenium.BiDi;
 using OpenQA.Selenium.BiDi.Browser;
 using OpenQA.Selenium.BiDi.BrowsingContext;
@@ -14,8 +12,6 @@ namespace Ravelaso.UiPath.Selenium.Core;
 
 internal static class DownloadHelper
 {
-    private static readonly string[] TemporaryExtensions = { ".crdownload", ".tmp", ".part", ".download" };
-
     public static string? TryGetDownloadUrl(IWebDriver driver, IWebElement element)
     {
         foreach (var attr in new[] { "href", "data-href", "data-url", "data-download-url", "data-src", "data-file" })

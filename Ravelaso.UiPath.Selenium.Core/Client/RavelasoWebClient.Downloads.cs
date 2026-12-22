@@ -1,10 +1,5 @@
-// ReSharper disable CheckNamespace
-using System.Threading;
-using System.Threading.Tasks;
-using OpenQA.Selenium.BiDi;
-using OpenQA.Selenium.BiDi.Browser;
-using OpenQA.Selenium.BiDi.BrowsingContext;
 
+// ReSharper disable CheckNamespace
 namespace Ravelaso.UiPath.Selenium.Core;
 
 public partial class RavelasoWebClient
