@@ -7,12 +7,24 @@ public partial class RavelasoWebClient
     /// <summary>
     /// Downloads a file triggered by the specified element using BiDi (allowed behavior + file watcher).
     /// </summary>
-    public string DownloadFile(Locator downloadButton, string destinationPath, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
+    /// <param name="downloadButton">Locator of the element that triggers the download.</param>
+    /// <param name="destinationPath">Final path where the downloaded file is saved.</param>
+    /// <param name="beforeStepDelay">Delay applied before the step starts.</param>
+    /// <param name="fileWatcherTimeout">Maximum time to wait for the downloaded file. If null, defaults to 10 minutes.</param>
+    public string DownloadFile(Locator downloadButton, string destinationPath, TimeSpan? beforeStepDelay = null, TimeSpan? fileWatcherTimeout = null)
     {
-        return DownloadFileAsync(downloadButton, destinationPath, beforeStepDelay, timeout).GetAwaiter().GetResult();
+        return DownloadFileAsync(downloadButton, destinationPath, beforeStepDelay, fileWatcherTimeout).GetAwaiter().GetResult();
     }
 
-    public async Task<string> DownloadFileAsync(Locator downloadButton, string destinationPath, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null, CancellationToken cancellationToken = default)
+    /// <summary>
+    /// Downloads a file triggered by the specified element using BiDi (allowed behavior + file watcher).
+    /// </summary>
+    /// <param name="downloadButton">Locator of the element that triggers the download.</param>
+    /// <param name="destinationPath">Final path where the downloaded file is saved.</param>
+    /// <param name="beforeStepDelay">Delay applied before the step starts.</param>
+    /// <param name="fileWatcherTimeout">Maximum time to wait for the downloaded file. If null, defaults to 10 minutes.</param>
+    /// <param name="cancellationToken">Token to cancel the download.</param>
+    public async Task<string> DownloadFileAsync(Locator downloadButton, string destinationPath, TimeSpan? beforeStepDelay = null, TimeSpan? fileWatcherTimeout = null, CancellationToken cancellationToken = default)
     {
         BeforeStep(beforeStepDelay);
 
@@ -21,20 +33,18 @@ public partial class RavelasoWebClient
         if (string.IsNullOrWhiteSpace(destinationPath))
             throw new ArgumentException("Destination path cannot be empty.", nameof(destinationPath));
 
-        var effectiveTimeout =
-            timeout ?? (ElementWaitTimeout > TimeSpan.Zero ? ElementWaitTimeout : TimeSpan.FromHours(1));
         var fullPath = Path.GetFullPath(destinationPath);
         var parent = Path.GetDirectoryName(fullPath);
         if (!string.IsNullOrWhiteSpace(parent))
             Directory.CreateDirectory(parent);
 
-        var element = WaitElement(downloadButton.ToBy(), effectiveTimeout);
+        var element = WaitElement(downloadButton.ToBy());
 
         if (!Options.UseBiDi)
             throw new NotSupportedException("Button-triggered downloads require UseBiDi = true.");
 
         var bidi = await GetBiDiAsync(cancellationToken);
-        return await DownloadHelper.DownloadViaBiDiWithWatcherAsync(_driver, bidi, element, fullPath, cancellationToken, effectiveTimeout);
+        return await DownloadHelper.DownloadViaBiDiWithWatcherAsync(_driver, bidi, element, fullPath, cancellationToken, fileWatcherTimeout);
     }
 
     /*

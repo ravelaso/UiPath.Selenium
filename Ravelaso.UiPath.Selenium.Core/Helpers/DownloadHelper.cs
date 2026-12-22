@@ -554,7 +554,7 @@ internal static class DownloadHelper
         IWebElement downloadButton,
         string destinationPath,
         CancellationToken cancellationToken = default,
-        TimeSpan? timeout = null)
+        TimeSpan? fileWatcherTimeout = null)
     {
         if (driver is not (ChromeDriver or EdgeDriver))
             throw new NotSupportedException("BiDi downloads require Chrome or Edge.");
@@ -570,7 +570,7 @@ internal static class DownloadHelper
             targetDir = Environment.CurrentDirectory;
         Directory.CreateDirectory(targetDir);
 
-        var effectiveTimeout = timeout ?? TimeSpan.FromMinutes(10);
+        var effectiveTimeout = fileWatcherTimeout ?? TimeSpan.FromMinutes(10);
         if (effectiveTimeout <= TimeSpan.Zero)
             effectiveTimeout = TimeSpan.FromMinutes(10);
 

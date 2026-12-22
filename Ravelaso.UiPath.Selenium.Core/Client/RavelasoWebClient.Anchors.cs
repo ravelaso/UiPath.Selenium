@@ -81,12 +81,12 @@ public partial class RavelasoWebClient
         return IsDisplayed(ResolveAnchor(anchor, timeout), timeout);
     }
 
-    public string DownloadFile(AnchorLocator anchor, string destinationPath, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
+    public string DownloadFile(AnchorLocator anchor, string destinationPath, TimeSpan? beforeStepDelay = null, TimeSpan? fileWatcherTimeout = null)
     {
         if (anchor == null)
             throw new ArgumentNullException(nameof(anchor));
 
-        return DownloadFile(ResolveAnchor(anchor, timeout), destinationPath, timeout);
+        return DownloadFile(ResolveAnchor(anchor), destinationPath, beforeStepDelay, fileWatcherTimeout);
     }
 }
 

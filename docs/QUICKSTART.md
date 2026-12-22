@@ -294,12 +294,12 @@ string savedPath = client.DownloadFile(
     downloadButton,
     @"C:\Automation\report.xlsx",
     null,
-    TimeSpan.FromMinutes(2));
+    fileWatcherTimeout: TimeSpan.FromMinutes(2));
 
 Console.WriteLine($"Downloaded: {savedPath}");
 ```
 
-`DownloadFile` uses WebDriver BiDi to trigger the browser download and save it to the final destination path.
+`DownloadFile` uses WebDriver BiDi to trigger the browser download and save it to the final destination path. `fileWatcherTimeout` limits only the wait for the downloaded file and defaults to 10 minutes. Locating the download button uses `ElementWaitTimeout`.
 
 ## 12. Uploads
 
@@ -353,7 +353,7 @@ client.Click(Loc.Tag("button").Attr("data-testid", "shadow-submit"));
 ### Download fails
 - `DownloadFile` uses WebDriver BiDi; the browser must be able to complete the download.
 - Make sure the destination directory can be created.
-- Increase the download timeout for large files.
+- Increase `fileWatcherTimeout` for large files.
 - Firefox support not tested.
 
 ### Element is not found
