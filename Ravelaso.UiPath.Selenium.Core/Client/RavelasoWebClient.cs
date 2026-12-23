@@ -27,6 +27,7 @@ public partial class RavelasoWebClient : IDisposable
     protected readonly IWebDriver _driver;
 
     private bool _disposed;
+    private readonly string _clientId = Guid.NewGuid().ToString("N")[..8];
     private IBiDi? _bidi;
     private readonly SemaphoreSlim _bidiLock = new(1, 1);
 
@@ -79,13 +80,33 @@ public partial class RavelasoWebClient : IDisposable
     /// <param name="webBrowser">The webBrowser type to launch.</param>
     /// <param name="options">Configuration options. If null, defaults are used.</param>
     public RavelasoWebClient(WebBrowser webBrowser, BrowserOptions? options)
+        : this(webBrowser, options, null)
+    {
+    }
+
+    /// <summary>
+    /// Initializes a new client and, when <see cref="BrowserOptions.EnableUiPathLog"/> is true, forwards the library's logs to a UiPath coded workflow.
+    /// Pass <c>Log</c> from inside a coded workflow.
+    /// </summary>
+    /// <param name="webBrowser">The webBrowser type to launch.</param>
+    /// <param name="options">Configuration options. If null, defaults are used.</param>
+    /// <param name="uiPathLog">The workflow's <c>Log</c> method. Used only when <see cref="BrowserOptions.EnableUiPathLog"/> is true.</param>
+    public RavelasoWebClient(WebBrowser webBrowser, BrowserOptions? options, Action<string, global::UiPath.CodedWorkflows.LogLevel, IDictionary<string, object>?>? uiPathLog)
     {
         options ??= new();
         options.WebBrowser = webBrowser;
+        RavelasoLog.Configure(options.EnableFileLog, options.LogDirectory, options.EnableLog, options.LogLevel);
+
+        if (options.EnableUiPathLog && uiPathLog is null)
+            RavelasoLog.Warn("EnableUiPathLog is true but no UiPath Log method was passed. Orchestrator logging is disabled for this client.");
+
+        RavelasoLog.SetUiPathLog(options.EnableUiPathLog ? uiPathLog : null);
 
         WebBrowser = webBrowser;
         Options = options;
         _driver = BrowserDriverFactory.Create(webBrowser, options);
+
+        RavelasoLog.Info($"CREATE client={_clientId} browser={webBrowser} headless={options.Headless} incognito={options.Incognito} useBiDi={options.UseBiDi} debuggerAddress={options.DebuggerAddress ?? "none"}");
     }
 
     /// <summary>
@@ -121,7 +142,23 @@ public partial class RavelasoWebClient : IDisposable
     protected IWebElement WaitElement(By locator, TimeSpan? timeout = null)
     {
         var wait = timeout ?? ElementWaitTimeout;
+        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
 
+        try
+        {
+            var element = ResolveElement(locator, wait);
+            RavelasoLog.Debug($"Element found: {locator} in {stopwatch.ElapsedMilliseconds} ms.");
+            return element;
+        }
+        catch (WebDriverException)
+        {
+            RavelasoLog.Debug($"Element not found: {locator} after {stopwatch.ElapsedMilliseconds} ms (timeout {wait.TotalSeconds:0.#}s).");
+            throw;
+        }
+    }
+
+    private IWebElement ResolveElement(By locator, TimeSpan wait)
+    {
         if (wait <= TimeSpan.Zero)
             try
             {
@@ -244,6 +281,8 @@ public partial class RavelasoWebClient : IDisposable
         if (_disposed) return;
         _disposed = true;
 
+        RavelasoLog.Info($"QUIT client={_clientId}");
+
         try
         {
             if (_bidi is not null)
@@ -264,9 +303,9 @@ public partial class RavelasoWebClient : IDisposable
 
             _driver.Quit();
         }
-        catch (WebDriverException)
+        catch (WebDriverException ex)
         {
-            /* Driver already closed */
+            RavelasoLog.Warn($"QUIT client={_clientId}: driver already closed: {ex.Message}");
         }
         finally
         {

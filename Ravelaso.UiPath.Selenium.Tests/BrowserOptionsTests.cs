@@ -28,6 +28,13 @@ public class BrowserOptionsTests
         Assert.Null(options.BinaryPath);
         Assert.Empty(options.ExtraArguments);
         Assert.True(options.UseBiDi);
+
+        // Logging defaults
+        Assert.True(options.EnableLog);
+        Assert.Equal(RavelasoLogLevel.Debug, options.LogLevel);
+        Assert.False(options.EnableFileLog);
+        Assert.Null(options.LogDirectory);
+        Assert.False(options.EnableUiPathLog);
     }
 
     /// <summary>

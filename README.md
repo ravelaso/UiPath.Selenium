@@ -205,6 +205,13 @@ var options = new BrowserOptions
     NoSandbox = false,
     DisableExtensions = false,
     UserAgent = null,
+    // Downloads / logging
+    DisableDownloadSecurityWarnings = false,      // Experimental: skip SmartScreen/SafeBrowsing prompts
+    EnableLog = true,                             // Library logs (console, file, Orchestrator). false turns all of them off
+    LogLevel = RavelasoLogLevel.Debug,            // None, Error, Warn, Info, Debug (default), Trace. Applies to every destination
+    EnableFileLog = false,                        // Write library logs to a daily file
+    LogDirectory = null,                          // null = C:\Temp\Logs (Windows) or <temp>/Logs
+    EnableUiPathLog = false,                      // Forward library logs to Orchestrator. Pass Log to the client constructor
     // Selenium-level
     PageLoadStrategy = null,                     // Normal/Eager/None
     UnhandledPromptBehavior = null               // Accept/Dismiss/Ignore
@@ -214,6 +221,8 @@ var client = new RavelasoWebClient(WebBrowser.Edge, options);
 ```
 
 Supported browsers: Chrome, Edge, Firefox (Not fully tested)
+
+Download options (`fileWatcherTimeout`, `overwrite`) and logging details are in [Quick Start Examples](docs/QUICKSTART.md), sections 11 and 17.
 
 ---
 

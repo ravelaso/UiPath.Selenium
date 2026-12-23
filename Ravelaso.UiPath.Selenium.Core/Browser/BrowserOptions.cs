@@ -163,6 +163,34 @@ public class BrowserOptions
     /// </summary>
     public bool StartMaximized { get; set; }
 
+    // --- Logging (additive) ---
+
+    /// <summary>
+    /// Write the library's logs to a daily log file in <see cref="LogDirectory"/>. Default: false.
+    /// </summary>
+    public bool EnableFileLog { get; set; } = false;
+
+    /// <summary>
+    /// Folder for log files. Default: null (<c>C:\Temp\Logs</c> on Windows, otherwise <c>&lt;temp&gt;/Logs</c>).
+    /// </summary>
+    public string? LogDirectory { get; set; }
+
+    /// <summary>
+    /// Write the library's logs (actions, element lookups, errors). When false, nothing is written to the console, the file, or Orchestrator. Default: true.
+    /// </summary>
+    public bool EnableLog { get; set; } = true;
+
+    /// <summary>
+    /// Most detailed library log level written to every destination. <see cref="RavelasoLogLevel.None"/> writes nothing. Default: Debug.
+    /// </summary>
+    public RavelasoLogLevel LogLevel { get; set; } = RavelasoLogLevel.Debug;
+
+    /// <summary>
+    /// Forward the library's logs to Orchestrator through the UiPath <c>Log</c> method passed to the client constructor.
+    /// Uses <see cref="LogLevel"/>. Default: false.
+    /// </summary>
+    public bool EnableUiPathLog { get; set; } = false;
+
     // --- Selenium-level (additive) ---
 
     /// <summary>

@@ -16,7 +16,17 @@ public partial class RavelasoWebClient
     public void Navigate(string url)
     {
         BeforeStep();
-        _driver.Navigate().GoToUrl(url);
+        RavelasoLog.Info($"Navigate: {url}");
+
+        try
+        {
+            _driver.Navigate().GoToUrl(url);
+        }
+        catch (Exception ex)
+        {
+            RavelasoLog.Error($"Navigate failed for {url}: {ex.Message}", ex);
+            throw;
+        }
     }
 
     /// <summary>

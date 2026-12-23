@@ -43,6 +43,7 @@ public partial class RavelasoWebClient
         if (!File.Exists(fullPath))
             throw new FileNotFoundException("Upload file not found.", fullPath);
 
+        RavelasoLog.Info($"UploadFile: {locator} <- {fullPath}");
         var element = WaitElement(locator);
         var isFileInput = string.Equals(
             element.GetAttribute("type"),
