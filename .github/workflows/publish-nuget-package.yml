@@ -1,15 +1,16 @@
 name: Publish Nuget Package
 
 on:
+  push:
+    branches: ["main"]
   pull_request:
     types:
       - closed
     branches: ["main"]
-  workflow_dispatch:
-
+  workflow_dispatch: 
+    
 jobs:
   build:
-    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
     runs-on: windows-latest
     permissions:
       id-token: write
@@ -23,7 +24,10 @@ jobs:
             8.0.x
             9.0.x
             10.0.x
-
+      
+      - name: Add UiPath
+        run: dotnet nuget add source https://pkgs.dev.azure.com/uipath/Public.Feeds/_packaging/UiPath-Official/nuget/v3/index.json -n UiPath
+      
       - name: Clean Output
         run: dotnet clean -c Release
 
