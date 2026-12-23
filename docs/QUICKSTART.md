@@ -6,6 +6,9 @@ Useful background: [Using AI Agents](https://www.selenium.dev/documentation/ai_a
 
 ## Contents
 
+- [Public API at a glance](#public-api-at-a-glance)
+- [Configuration](#configuration)
+
 1. [Create a client](#1-create-a-client)
 2. [Navigation and page information](#2-navigation-and-page-information)
 3. [Locators](#3-locators)
@@ -38,6 +41,92 @@ client.WaitFor(Loc.Id("results"), timeout: TimeSpan.FromSeconds(10));
 ```
 
 ---
+
+## Configuration
+
+All settings live on `BrowserOptions`. Only the values you change need to be set; the rest keep these defaults:
+
+```csharp
+var options = new BrowserOptions
+{
+    WebBrowser = WebBrowser.Edge,
+    Headless = false,
+    GlobalDelay = TimeSpan.FromSeconds(1),
+    ElementWaitTimeout = TimeSpan.FromSeconds(10)
+};
+
+using var client = new RavelasoWebClient(options);
+```
+
+### Browser and window
+
+| Option | Default | Description |
+|---|---|---|
+| `WebBrowser` | `Edge` | Browser to launch: `Chrome`, `Edge`, or `Firefox` (Firefox is not fully tested). |
+| `Headless` | `false` | Run without a visible window. |
+| `Maximize` | `true` | Maximize on startup. Ignored when headless. |
+| `StartMaximized` | `false` | Pass the `--start-maximized` launch flag. |
+| `WindowWidth` / `WindowHeight` | `1920` / `1080` | Window size in pixels. |
+| `WindowPosition` | `null` | Window position as `"x,y"`. |
+| `BinaryPath` | `null` | Browser executable. `null` uses the default location. |
+| `ExtraArguments` | empty list | Extra command-line arguments passed to the browser. |
+
+### Timing
+
+| Option | Default | Description |
+|---|---|---|
+| `GlobalDelay` | `5 seconds` | Pause before each action. Set to `TimeSpan.Zero` to disable. |
+| `ElementWaitTimeout` | `10 seconds` | Default wait for methods that look for an element. |
+| `PageLoadTimeout` | `60 seconds` | Maximum time for a page to load. |
+| `ImplicitWait` | `0` | Selenium implicit wait. Leave at zero when using the library's waits. |
+| `LaunchTimeout` | `10 seconds` | Time to wait for the debug port after launching the browser. |
+
+### Attach and profile
+
+| Option | Default | Description |
+|---|---|---|
+| `DebuggerAddress` | `null` | Attach to a running browser, for example `"localhost:9222"`. |
+| `RemoteDebuggingPort` | `null` (9222) | Debug port used by `BrowserLauncher`. |
+| `UserDataDir` | `null` | Profile folder. `null` uses a temporary folder. Chromium 136+ needs a non-default folder for remote debugging. |
+| `Incognito` | `false` | Launch in incognito mode. |
+
+### Network and security
+
+| Option | Default | Description |
+|---|---|---|
+| `Proxy` | `null` | Proxy server, for example `"http://host:port"`. |
+| `ProxyBypassList` | `null` | Comma-separated list of hosts that skip the proxy. |
+| `AcceptInsecureCertificates` | `false` | Accept self-signed certificates. |
+| `IgnoreCertificateErrors` | `false` | Ignore certificate errors. |
+| `DisableWebSecurity` | `false` | Disable web security (CORS). |
+| `UserAgent` | `null` | Override the User-Agent string. |
+
+### Runtime
+
+| Option | Default | Description |
+|---|---|---|
+| `DisableGpu` | `false` | Disable GPU acceleration. |
+| `NoSandbox` | `false` | Disable the browser sandbox. |
+| `DisableExtensions` | `false` | Disable browser extensions. |
+| `DisableDownloadSecurityWarnings` | `false` | Experimental: skip SmartScreen and SafeBrowsing download prompts. |
+
+### Selenium and downloads
+
+| Option | Default | Description |
+|---|---|---|
+| `UseBiDi` | `true` | Enable WebDriver BiDi. Required for downloads and BiDi uploads. |
+| `PageLoadStrategy` | `null` | Selenium page load strategy: `Normal`, `Eager`, or `None`. |
+| `UnhandledPromptBehavior` | `null` | How Selenium handles unexpected alerts, for example `Accept` or `Dismiss`. |
+
+### Logging
+
+| Option | Default | Description |
+|---|---|---|
+| `EnableLog` | `true` | Turn library logging on or off for every destination. |
+| `LogLevel` | `Debug` | Most detailed level written: `None`, `Error`, `Warn`, `Info`, `Debug`, or `Trace`. |
+| `EnableFileLog` | `false` | Write a daily log file. |
+| `LogDirectory` | `null` | Log folder. `null` uses `C:\Temp\Logs` on Windows. |
+| `EnableUiPathLog` | `false` | Forward logs to Orchestrator. Pass the workflow's `Log` method to the constructor. See [Logging](#20-logging). |
 
 ## 1. Create a client
 
@@ -621,7 +710,7 @@ Methods that only check (`Exists`, `IsDisplayed`) do not wait unless you pass `t
 
 ## 20. Logging
 
-The library writes its own logs to the console, to a daily file (`ravelaso-yyyyMMdd.log`), and optionally to Orchestrator. Studio shows console output only during a run, and Orchestrator doesn't store it, so the file is the record to check on a VDE. Selenium's own logs are not part of this; Selenium keeps its default behavior.
+The library writes its own logs to the console. Optionally to a daily file (`ravelaso-yyyyMMdd.log`) and to Orchestrator. Studio shows console output only during a run, and Orchestrator doesn't store it, so the file is the record to check on a VDE. Selenium's own logs are not part of this; Selenium keeps its default behavior.
 
 - **Default folder**: `C:\Temp\Logs` on Windows, or `<temp>/Logs` on other platforms.
 - **Line format**: `yyyy-MM-dd HH:mm:ss.fff [LEVEL] message`.
