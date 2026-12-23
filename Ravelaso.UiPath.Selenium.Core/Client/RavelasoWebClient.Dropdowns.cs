@@ -11,12 +11,10 @@ public partial class RavelasoWebClient
     /// <param name="locator">The &lt;select&gt; element locator.</param>
     /// <param name="value">The value or visible text to select.</param>
     /// <param name="beforeStepDelay">Optional delay before this operation. If null, uses GlobalDelay.</param>
-/// <param name="timeout">Optional timeout override for this operation. If null, uses <see cref="ElementWaitTimeout"/>.</param>
-    public bool Select(By locator, string value, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
+    /// <param name="timeout">Optional timeout override for this operation. If null, uses <see cref="ElementWaitTimeout"/>.</param>
+    public bool Select(Locator locator, string value, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
     {
-        BeforeStep(beforeStepDelay);
-        var element = WaitElement(locator, timeout);
-        return SelectNative(element, value);
+        return Select(locator.ToBy(), value, beforeStepDelay, timeout);
     }
 
     /// <summary>
@@ -25,8 +23,20 @@ public partial class RavelasoWebClient
     /// <param name="locator">The &lt;select&gt; element locator.</param>
     /// <param name="index">The 0-based index of the option to select.</param>
     /// <param name="beforeStepDelay">Optional delay before this operation. If null, uses GlobalDelay.</param>
-/// <param name="timeout">Optional timeout override for this operation. If null, uses <see cref="ElementWaitTimeout"/>.</param>
-    public bool SelectByIndex(By locator, int index, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
+    /// <param name="timeout">Optional timeout override for this operation. If null, uses <see cref="ElementWaitTimeout"/>.</param>
+    public bool SelectByIndex(Locator locator, int index, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
+    {
+        return SelectByIndex(locator.ToBy(), index, beforeStepDelay, timeout);
+    }
+
+    internal bool Select(By locator, string value, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
+    {
+        BeforeStep(beforeStepDelay);
+        var element = WaitElement(locator, timeout);
+        return SelectNative(element, value);
+    }
+
+    internal bool SelectByIndex(By locator, int index, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
     {
         BeforeStep(beforeStepDelay);
         var element = WaitElement(locator, timeout);
@@ -71,8 +81,3 @@ public partial class RavelasoWebClient
         return true;
     }
 }
-
-
-
-
-

@@ -7,9 +7,11 @@ namespace Ravelaso.UiPath.Selenium.Core;
 public partial class RavelasoWebClient
 {
     /// <summary>
-    /// Checks if an element exists on the page (immediate check, no conditional wait).
+    /// Checks if an element exists on the page. Without a timeout, performs an immediate check.
     /// </summary>
     /// <param name="locator">The element locator.</param>
+    /// <param name="beforeStepDelay">Optional delay before this operation. If null, uses GlobalDelay.</param>
+    /// <param name="timeout">The timeout to wait for the element. If null, performs an immediate check.</param>
     /// <returns>True if the element is found; false otherwise.</returns>
     /// <example>
     /// <code>
@@ -18,19 +20,35 @@ public partial class RavelasoWebClient
     ///     Console.WriteLine("Login page");
     /// </code>
     /// </example>
-    public bool Exists(By locator)
+    public bool Exists(Locator locator, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
     {
-        return Exists(locator, TimeSpan.Zero);
+        return Exists(locator.ToBy(), beforeStepDelay, timeout);
     }
 
     /// <summary>
-    /// Checks if an element exists on the page, waiting up to the specified timeout.
+    /// Checks if an element is displayed on the page.
     /// </summary>
     /// <param name="locator">The element locator.</param>
     /// <param name="beforeStepDelay">Optional delay before this operation. If null, uses GlobalDelay.</param>
-/// <param name="timeout">The timeout to wait for the element. If null, performs an immediate check.</param>
+    /// <param name="timeout">Optional timeout override for this operation. If null, performs an immediate check.</param>
+    public bool IsDisplayed(Locator locator, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
+    {
+        return IsDisplayed(locator.ToBy(), beforeStepDelay, timeout);
+    }
+
+    /// <summary>
+    /// Waits for an element to appear on the page.
+    /// </summary>
+    /// <param name="locator">The element locator.</param>
+    /// <param name="beforeStepDelay">Optional delay before this operation. If null, uses GlobalDelay.</param>
+    /// <param name="timeout">The timeout to wait for the element. If null, uses <see cref="ElementWaitTimeout"/>.</param>
     /// <returns>True if the element appears within the timeout; false otherwise.</returns>
-    public bool Exists(By locator, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
+    public bool WaitFor(Locator locator, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
+    {
+        return WaitFor(locator.ToBy(), beforeStepDelay, timeout);
+    }
+
+    internal bool Exists(By locator, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
     {
         BeforeStep(beforeStepDelay);
         try
@@ -48,13 +66,7 @@ public partial class RavelasoWebClient
         }
     }
 
-    /// <summary>
-    /// Checks if an element is displayed on the page.
-    /// </summary>
-    /// <param name="locator">The element locator.</param>
-    /// <param name="beforeStepDelay">Optional delay before this operation. If null, uses GlobalDelay.</param>
-/// <param name="timeout">Optional timeout override for this operation. If null, performs an immediate check.</param>
-    public bool IsDisplayed(By locator, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
+    internal bool IsDisplayed(By locator, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
     {
         BeforeStep(beforeStepDelay);
         try
@@ -72,24 +84,7 @@ public partial class RavelasoWebClient
         }
     }
 
-    /// <summary>
-    /// Waits for an element to appear on the page using the default timeout.
-    /// </summary>
-    /// <param name="locator">The element locator.</param>
-    /// <returns>True if the element appears within the timeout; false otherwise.</returns>
-    public bool WaitFor(By locator)
-    {
-        return WaitFor(locator, ElementWaitTimeout);
-    }
-
-    /// <summary>
-    /// Waits for an element to appear on the page with a custom timeout.
-    /// </summary>
-    /// <param name="locator">The element locator.</param>
-    /// <param name="beforeStepDelay">Optional delay before this operation. If null, uses GlobalDelay.</param>
-/// <param name="timeout">The timeout to wait for the element. If null, uses <see cref="ElementWaitTimeout"/>.</param>
-    /// <returns>True if the element appears within the timeout; false otherwise.</returns>
-    public bool WaitFor(By locator, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
+    internal bool WaitFor(By locator, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
     {
         BeforeStep(beforeStepDelay);
         try
@@ -113,7 +108,7 @@ public partial class RavelasoWebClient
     /// </summary>
     /// <param name="anchor">The anchor locator to resolve.</param>
     /// <param name="beforeStepDelay">Optional delay before this operation. If null, uses GlobalDelay.</param>
-/// <param name="timeout">Maximum time to wait. If null, uses <see cref="ElementWaitTimeout"/>.</param>
+    /// <param name="timeout">Maximum time to wait. If null, uses <see cref="ElementWaitTimeout"/>.</param>
     /// <returns>True if the anchored element appears within the timeout; false otherwise.</returns>
     public bool WaitFor(AnchorLocator anchor, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
     {
@@ -149,7 +144,7 @@ public partial class RavelasoWebClient
     /// </summary>
     /// <param name="anchor">The anchor locator to resolve.</param>
     /// <param name="beforeStepDelay">Optional delay before this operation. If null, uses GlobalDelay.</param>
-/// <param name="timeout">Maximum time to wait. If null, performs an immediate check.</param>
+    /// <param name="timeout">Maximum time to wait. If null, performs an immediate check.</param>
     /// <returns>True if the anchored element appears within the timeout; false otherwise.</returns>
     public bool Exists(AnchorLocator anchor, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
     {
@@ -181,8 +176,3 @@ public partial class RavelasoWebClient
         }
     }
 }
-
-
-
-
-

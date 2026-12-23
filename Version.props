@@ -2,8 +2,8 @@
   <PropertyGroup>
     <!-- Semantic Versioning -->
     <VersionMajor>0</VersionMajor>
-    <VersionMinor>2</VersionMinor>
-    <VersionPatch>12</VersionPatch>
+    <VersionMinor>3</VersionMinor>
+    <VersionPatch>0</VersionPatch>
     <VersionPrefix>$(VersionMajor).$(VersionMinor).$(VersionPatch)</VersionPrefix>
 
     <!-- NuGet Package Metadata -->
@@ -17,9 +17,11 @@
     <RepositoryType>git</RepositoryType>
     <PackageTags>selenium;uipath;webdriver;automation;net8;net10</PackageTags>
     <PackageReleaseNotes>
-      v0.2.10:
-      FileWatcher for BiDi Downloads;
-      In case of no completed event by browser a safe timeout can be set and the file would be watched.
+      v0.3.0:
+      Version exposes public methods to use only Locator / Anchor objects.
+      Delegate use of Selenium By objects to use the exposed selenium objects such as manager.
+      This cleans up the anchor and locator system from the wrapper, exposing from client whats from the library and organizing it so 
+      selenium stays behind the client selenium objects.
     </PackageReleaseNotes>
   </PropertyGroup>
 </Project>

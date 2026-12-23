@@ -60,9 +60,9 @@ public class AnchorLocator
     /// <example>
     /// <code>
     /// // Find an h1 inside a div container
-    /// var anchor = client.CreateAnchor(Loc.Class("tasks-container-title").Tag("div"))
-    ///     .Find(Loc.Tag("h1").Class("ng-binding"))
-    ///     .Resolve();
+    /// var title = Loc.Anchor(Loc.Class("tasks-container-title").Tag("div"))
+    ///     .Find(Loc.Tag("h1").Class("ng-binding"));
+    /// client.Click(title);
     /// </code>
     /// </example>
     public AnchorLocator Find(Locator target)
@@ -76,10 +76,9 @@ public class AnchorLocator
     /// relative to the previous one, allowing multi-criteria anchor chains such as
     /// SupplierCode -> InvoiceNumber -> GrossSum without intermediate variables:
     /// <code>
-    /// client.CreateAnchor(Loc.Tag("span").Text("108068_53467"))
-    ///     .CreateAnchor(Loc.Tag("span").Text("26702173"))
-    ///     .Find(Loc.Tag("span").Text("187.30"))
-    ///     .Resolve();
+    /// Loc.Anchor(Loc.Tag("span").Text("108068_53467"))
+    ///     .Anchor(Loc.Tag("span").Text("26702173"))
+    ///     .Find(Loc.Tag("span").Text("187.30"));
     /// </code>
     /// </summary>
     /// <param name="anchor">The additional anchor locator.</param>
@@ -88,10 +87,10 @@ public class AnchorLocator
     /// <example>
     /// <code>
     /// // Chain multiple anchors: supplier -> invoice -> gross sum
-    /// var cell = client.CreateAnchor(Loc.Tag("span").Text("108068_53467"))
-    ///     .CreateAnchor(Loc.Tag("span").Text("26702173"))
-    ///     .Find(Loc.Tag("span").Text("187.30"))
-    ///     .Resolve();
+    /// var cell = Loc.Anchor(Loc.Tag("span").Text("108068_53467"))
+    ///     .Anchor(Loc.Tag("span").Text("26702173"))
+    ///     .Find(Loc.Tag("span").Text("187.30"));
+    /// client.DoubleClick(cell);
     /// </code>
     /// </example>
     public AnchorLocator Anchor(Locator anchor)
@@ -156,9 +155,8 @@ public class AnchorLocator
     /// <example>
     /// <code>
     /// // Find welcome message in a container
-    /// var welcome = client.CreateAnchor(Loc.Class("tasks-container-title").Tag("div"))
-    ///     .Find(Loc.Tag("h1").Class("ng-binding"))
-    ///     .Resolve();
+    /// var welcome = Loc.Anchor(Loc.Class("tasks-container-title").Tag("div"))
+    ///     .Find(Loc.Tag("h1").Class("ng-binding"));
     /// client.Click(welcome);
     /// </code>
     /// </example>

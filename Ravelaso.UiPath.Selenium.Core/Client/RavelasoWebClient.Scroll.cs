@@ -42,7 +42,7 @@ public partial class RavelasoWebClient
     }
 
     // ---------- Scroll by amount on a specific container ----------
-    public bool Scroll(ScrollDirection direction, int amount, By container, TimeSpan? beforeStepDelay = null)
+    internal bool Scroll(ScrollDirection direction, int amount, By container, TimeSpan? beforeStepDelay = null)
     {
         BeforeStep(beforeStepDelay);
         var (dx, dy) = DirectionToDelta(direction, amount);
@@ -65,7 +65,7 @@ public partial class RavelasoWebClient
     }
 
     // ---------- Scroll until target is found (auto-detected scroller) ----------
-    public bool ScrollTo(ScrollDirection direction, By target, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
+    internal bool ScrollTo(ScrollDirection direction, By target, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
     {
         var container = ResolveDefaultScrollContainer(direction);
         var found = ScrollUntilFound(target, direction, DefaultScrollStep, container, beforeStepDelay, timeout);
@@ -85,7 +85,7 @@ public partial class RavelasoWebClient
     }
 
     // ---------- Scroll until target is found inside a specific container ----------
-    public bool ScrollTo(ScrollDirection direction, By target, By container, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
+    internal bool ScrollTo(ScrollDirection direction, By target, By container, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
     {
         var ce = ResolveScrollContainer(container);
         var found = ScrollUntilFound(target, direction, DefaultScrollStep, ce, beforeStepDelay, timeout);
