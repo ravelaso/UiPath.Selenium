@@ -372,7 +372,7 @@ client.Click(Loc.Tag("button").Attr("data-testid", "shadow-submit"));
 
 ## 17. Logging
 
-The library writes its own logs to the console and to a daily file, `ravelaso-yyyyMMdd.log`. Studio shows console output only during a run, and Orchestrator doesn't store it, so the file is the record to check on a VDE.
+The library writes its own logs to the console, to a daily file (`ravelaso-yyyyMMdd.log`), and optionally to Orchestrator. Studio shows console output only during a run, and Orchestrator doesn't store it, so the file is the record to check on a VDE. Selenium's own logs are not part of this; Selenium keeps its default behavior.
 
 - **Default folder**: `C:\Temp\Logs` on Windows, or `<temp>/Logs` on other platforms.
 - **Line format**: `yyyy-MM-dd HH:mm:ss.fff [LEVEL] message`.
@@ -381,22 +381,37 @@ The library writes its own logs to the console and to a daily file, `ravelaso-yy
 ```csharp
 var options = new BrowserOptions
 {
-    EnableFileLogging = true,                    // false turns off the file for both sources
+    EnableLog = true,                            // false turns off all library output (console, file, Orchestrator)
+    LogLevel = RavelasoLogLevel.Debug,           // None, Error, Warn, Info, Debug (default), Trace. Applies to every destination
+
+    EnableFileLog = true,                        // Write library logs to a daily file (default: false)
     LogDirectory = @"D:\Automation\Logs",        // null uses the default folder
 
-    EnableLibraryLogging = true,                 // false turns off the library's console and file output
-    LibraryLogLevel = RavelasoLogLevel.Debug,    // None, Error, Warn, Info, Debug (default), Trace
-
-    EnableSeleniumLogging = true,                // false turns off Selenium's file output
-    SeleniumLogLevel = RavelasoLogLevel.Warn     // None, Error, Warn (default), Info, Debug, Trace
+    EnableUiPathLog = false                      // true forwards library logs to Orchestrator (see below)
 };
 
 using var client = new RavelasoWebClient(WebBrowser.Edge, options);
 ```
 
-The library's own lines go to the console and, when `EnableFileLogging` is `true`, to the file. `EnableLibraryLogging = false` turns off both. `LibraryLogLevel` drops lines more detailed than the chosen level.
+`LogLevel` drops lines more detailed than the chosen level for every destination. The console is on by default, and the file is off until you set `EnableFileLog = true`. `EnableLog = false` turns off all of them.
 
-Selenium's internal logs go to the file only, tagged `[Selenium]`, and never to the console. `SeleniumLogLevel` controls them. The default is `Warn`, which keeps only warnings and errors. `Debug` adds command names and results, and `Trace` adds large command payloads and can create big files. Selenium logs are also turned off when `EnableFileLogging` is `false`, because they go only to the file.
+**Orchestrator logs (coded workflows).** Set `EnableUiPathLog = true` and pass the workflow's `Log` method to the constructor. Library lines then appear in the Robot's execution log, and therefore in Orchestrator:
+
+```csharp
+public class Main : CodedWorkflow
+{
+    [Workflow]
+    public void Execute()
+    {
+        var options = new BrowserOptions { EnableUiPathLog = true };
+        using var client = new RavelasoWebClient(WebBrowser.Edge, options, Log);
+
+        client.Navigate("https://example.com/login");
+    }
+}
+```
+
+`Debug` and `Trace` lines are sent as `Trace`, so they appear in Orchestrator only when logging is set to Verbose. Messages are truncated at 10,000 characters. Orchestrator adds its own timestamps, so those are not included in the message. If `EnableUiPathLog` is `true` but `Log` is not passed, the library logs one warning and sends nothing to Orchestrator.
 
 Log settings are process-wide. The last client created applies its settings to the whole process.
 

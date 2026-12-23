@@ -80,11 +80,27 @@ public partial class RavelasoWebClient : IDisposable
     /// <param name="webBrowser">The webBrowser type to launch.</param>
     /// <param name="options">Configuration options. If null, defaults are used.</param>
     public RavelasoWebClient(WebBrowser webBrowser, BrowserOptions? options)
+        : this(webBrowser, options, null)
+    {
+    }
+
+    /// <summary>
+    /// Initializes a new client and, when <see cref="BrowserOptions.EnableUiPathLog"/> is true, forwards the library's logs to a UiPath coded workflow.
+    /// Pass <c>Log</c> from inside a coded workflow.
+    /// </summary>
+    /// <param name="webBrowser">The webBrowser type to launch.</param>
+    /// <param name="options">Configuration options. If null, defaults are used.</param>
+    /// <param name="uiPathLog">The workflow's <c>Log</c> method. Used only when <see cref="BrowserOptions.EnableUiPathLog"/> is true.</param>
+    public RavelasoWebClient(WebBrowser webBrowser, BrowserOptions? options, Action<string, global::UiPath.CodedWorkflows.LogLevel, IDictionary<string, object>?>? uiPathLog)
     {
         options ??= new();
         options.WebBrowser = webBrowser;
-        RavelasoLog.Configure(options.EnableFileLogging, options.LogDirectory, options.EnableLibraryLogging, options.LibraryLogLevel);
-        SeleniumLogBridge.Configure(options.EnableFileLogging && options.EnableSeleniumLogging, options.SeleniumLogLevel);
+        RavelasoLog.Configure(options.EnableFileLog, options.LogDirectory, options.EnableLog, options.LogLevel);
+
+        if (options.EnableUiPathLog && uiPathLog is null)
+            RavelasoLog.Warn("EnableUiPathLog is true but no UiPath Log method was passed. Orchestrator logging is disabled for this client.");
+
+        RavelasoLog.SetUiPathLog(options.EnableUiPathLog ? uiPathLog : null);
 
         WebBrowser = webBrowser;
         Options = options;

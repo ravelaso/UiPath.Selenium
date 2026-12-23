@@ -207,12 +207,11 @@ var options = new BrowserOptions
     UserAgent = null,
     // Downloads / logging
     DisableDownloadSecurityWarnings = false,      // Experimental: skip SmartScreen/SafeBrowsing prompts
-    EnableFileLogging = true,                     // Write logs to a daily file (applies to both sources)
+    EnableLog = true,                             // Library logs (console, file, Orchestrator). false turns all of them off
+    LogLevel = RavelasoLogLevel.Debug,            // None, Error, Warn, Info, Debug (default), Trace. Applies to every destination
+    EnableFileLog = false,                        // Write library logs to a daily file
     LogDirectory = null,                          // null = C:\Temp\Logs (Windows) or <temp>/Logs
-    EnableLibraryLogging = true,                  // Library console and file output
-    LibraryLogLevel = RavelasoLogLevel.Debug,     // None, Error, Warn, Info, Debug (default), Trace
-    EnableSeleniumLogging = true,                 // Selenium file output
-    SeleniumLogLevel = RavelasoLogLevel.Warn,     // None, Error, Warn (default), Info, Debug, Trace
+    EnableUiPathLog = false,                      // Forward library logs to Orchestrator. Pass Log to the client constructor
     // Selenium-level
     PageLoadStrategy = null,                     // Normal/Eager/None
     UnhandledPromptBehavior = null               // Accept/Dismiss/Ignore

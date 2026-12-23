@@ -1,8 +1,11 @@
+using UiPath.CodedWorkflows;
+
 namespace Ravelaso.UiPath.Selenium.Core;
 
 /// <summary>
-/// Static logger for the library. Writes to the console and to a daily log file, filtered by <see cref="BrowserOptions.LibraryLogLevel"/>.
-/// Logging never throws: file I/O errors are ignored so they cannot fail an automation.
+/// Static logger for the library. Writes to the console and to a daily log file, and optionally to Orchestrator
+/// through the UiPath coded workflow logger. Filtered by <see cref="BrowserOptions.LogLevel"/>.
+/// Logging never throws: I/O and forwarding errors are ignored so they cannot fail an automation.
 /// </summary>
 public static class RavelasoLog
 {
@@ -11,6 +14,7 @@ public static class RavelasoLog
     private static string _directory = DefaultDirectory();
     private static bool _libraryEnabled = true;
     private static RavelasoLogLevel _libraryLevel = RavelasoLogLevel.Debug;
+    private static Action<string, LogLevel, IDictionary<string, object>?>? _uiPathLog;
 
     /// <summary>
     /// Configures the file sink with the default library settings (enabled, <see cref="RavelasoLogLevel.Debug"/>).
@@ -27,7 +31,7 @@ public static class RavelasoLog
     /// </summary>
     /// <param name="fileEnabled">Whether lines are written to the log file.</param>
     /// <param name="directory">Log folder. If null or empty, the default folder is used.</param>
-    /// <param name="libraryEnabled">If false, the library writes nothing to the console or the file.</param>
+    /// <param name="libraryEnabled">If false, the library writes nothing to the console, the file, or Orchestrator.</param>
     /// <param name="libraryLevel">Most detailed level written. Lines more detailed than this are dropped.</param>
     public static void Configure(bool fileEnabled, string? directory, bool libraryEnabled, RavelasoLogLevel libraryLevel)
     {
@@ -37,6 +41,14 @@ public static class RavelasoLog
             _directory = string.IsNullOrWhiteSpace(directory) ? DefaultDirectory() : directory;
             _libraryEnabled = libraryEnabled;
             _libraryLevel = libraryLevel;
+        }
+    }
+
+    internal static void SetUiPathLog(Action<string, LogLevel, IDictionary<string, object>?>? log)
+    {
+        lock (Gate)
+        {
+            _uiPathLog = log;
         }
     }
 
@@ -50,14 +62,6 @@ public static class RavelasoLog
 
     public static void Error(string message, Exception? exception = null) => Write(RavelasoLogLevel.Error, "ERROR", message, exception);
 
-    /// <summary>
-    /// Writes a line to the log file only, without the console. Used for output from other libraries.
-    /// </summary>
-    public static void WriteFileOnly(string source, DateTimeOffset timestamp, string level, string message)
-    {
-        WriteToFile($"{timestamp.LocalDateTime:yyyy-MM-dd HH:mm:ss.fff} [{level}] [{source}] {message}");
-    }
-
     private static string DefaultDirectory() =>
         OperatingSystem.IsWindows()
             ? @"C:\Temp\Logs"
@@ -65,10 +69,14 @@ public static class RavelasoLog
 
     private static void Write(RavelasoLogLevel level, string tag, string message, Exception? exception)
     {
+        Action<string, LogLevel, IDictionary<string, object>?>? uiPathLog;
+
         lock (Gate)
         {
             if (!_libraryEnabled || _libraryLevel == RavelasoLogLevel.None || level > _libraryLevel)
                 return;
+
+            uiPathLog = _uiPathLog;
         }
 
         var line = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} [{tag}] {message}";
@@ -77,6 +85,28 @@ public static class RavelasoLog
 
         Console.WriteLine(line);
         WriteToFile(line);
+        ForwardToUiPath(uiPathLog, level, message, exception);
+    }
+
+    private static void ForwardToUiPath(Action<string, LogLevel, IDictionary<string, object>?>? log, RavelasoLogLevel level, string message, Exception? exception)
+    {
+        if (log is null)
+            return;
+
+        var uiPathLevel = UiPathLogMapper.Map(level);
+        if (uiPathLevel is null)
+            return;
+
+        var text = exception is null ? message : message + Environment.NewLine + exception;
+
+        try
+        {
+            log(UiPathLogMapper.Truncate(text), uiPathLevel.Value, null);
+        }
+        catch
+        {
+            // Forwarding must never fail the automation.
+        }
     }
 
     private static void WriteToFile(string line)
