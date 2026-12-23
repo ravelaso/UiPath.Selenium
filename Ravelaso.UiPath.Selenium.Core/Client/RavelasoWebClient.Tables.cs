@@ -37,7 +37,7 @@ public class TableExtractionOptions
 
 public partial class RavelasoWebClient
 {
-    public DataTable ExtractTable(By locator, TableExtractionOptions? options = null, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
+    internal DataTable ExtractTable(By locator, TableExtractionOptions? options = null, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
     {
         BeforeStep(beforeStepDelay);
         options ??= new TableExtractionOptions();
@@ -46,7 +46,7 @@ public partial class RavelasoWebClient
         return BuildDataTable(null, rows, options);
     }
 
-    public DataTable ExtractTable(By locator, DataTable targetTable, TableExtractionOptions? options = null, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
+    internal DataTable ExtractTable(By locator, DataTable targetTable, TableExtractionOptions? options = null, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
     {
         if (targetTable == null) throw new ArgumentNullException(nameof(targetTable));
         BeforeStep(beforeStepDelay);

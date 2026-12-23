@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using ModelContextProtocol.Server;
+using Ravelaso.UiPath.Selenium.Core;
 
 namespace Ravelaso.UiPath.Selenium.Mcp.Tools;
 
@@ -16,9 +17,9 @@ public static class InteractionTools
         var client = session.Client;
         try
         {
-            var by = DiscoveryTools.BuildBy(strategy, value, attributeName);
-            client.Click(by);
-            return $"Clicked ({strategy}={value}).";
+            var built = LocatorFactory.Build(strategy, value, attributeName);
+            client.Click(built.Locator);
+            return $"Clicked {built.Expression}.";
         }
         catch (Exception ex) { return $"Click failed: {ex.Message}"; }
     }
@@ -34,9 +35,9 @@ public static class InteractionTools
         var client = session.Client;
         try
         {
-            var by = DiscoveryTools.BuildBy(strategy, value, attributeName);
-            client.Type(by, text);
-            return $"Typed into ({strategy}={value}).";
+            var built = LocatorFactory.Build(strategy, value, attributeName);
+            client.Type(built.Locator, text);
+            return $"Typed into {built.Expression}.";
         }
         catch (Exception ex) { return $"Type failed: {ex.Message}"; }
     }
@@ -51,8 +52,8 @@ public static class InteractionTools
         var client = session.Client;
         try
         {
-            var by = DiscoveryTools.BuildBy(strategy, value, attributeName);
-            return client.GetText(by);
+            var built = LocatorFactory.Build(strategy, value, attributeName);
+            return client.GetText(built.Locator);
         }
         catch (Exception ex) { return $"GetText failed: {ex.Message}"; }
     }
@@ -68,8 +69,8 @@ public static class InteractionTools
         var client = session.Client;
         try
         {
-            var by = DiscoveryTools.BuildBy(strategy, value, locatorAttribute);
-            return client.GetAttribute(by, attributeName) ?? string.Empty;
+            var built = LocatorFactory.Build(strategy, value, locatorAttribute);
+            return client.GetAttribute(built.Locator, attributeName) ?? string.Empty;
         }
         catch (Exception ex) { return $"GetAttribute failed: {ex.Message}"; }
     }
@@ -85,12 +86,10 @@ public static class InteractionTools
         var client = session.Client;
         try
         {
-            var by = DiscoveryTools.BuildBy(strategy, value, attributeName);
-            var ok = client.WaitFor(by, null, TimeSpan.FromSeconds(timeoutSeconds));
-            return McpHelpers.ToJson(new { found = ok });
+            var built = LocatorFactory.Build(strategy, value, attributeName);
+            var ok = client.WaitFor(built.Locator, null, TimeSpan.FromSeconds(timeoutSeconds));
+            return McpHelpers.ToJson(new { found = ok, locator = built.Expression });
         }
         catch (Exception ex) { return $"WaitFor failed: {ex.Message}"; }
     }
-
-
 }

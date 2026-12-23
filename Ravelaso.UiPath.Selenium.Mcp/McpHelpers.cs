@@ -1,5 +1,6 @@
 using System.Text.Json;
 using OpenQA.Selenium;
+using Ravelaso.UiPath.Selenium.Core;
 
 namespace Ravelaso.UiPath.Selenium.Mcp;
 
@@ -52,34 +53,27 @@ internal static class McpHelpers
     public static List<LocatorSuggestion> SuggestLocators(IWebDriver driver, IWebElement el)
     {
         var tag = el.TagName;
-        var results = new List<(string strategy, string expression, Func<By> byFactory)>();
+        var results = new List<(string Strategy, string Expression, Locator Locator)>();
 
-        // 1. id
         var id = SafeAttr(el, "id");
         if (!string.IsNullOrWhiteSpace(id))
-            results.Add(("Id", "Loc.Id(\"" + Escape(id) + "\")", () => By.Id(id)));
+            results.Add(Build("id", id, null));
 
-        // 2. name
         var name = SafeAttr(el, "name");
         if (!string.IsNullOrWhiteSpace(name))
-            results.Add(("Name", "Loc.Name(\"" + Escape(name) + "\")", () => By.Name(name)));
+            results.Add(Build("name", name, null));
 
-        // 3. testing-oriented attributes
         foreach (var attr in TestingAttrs)
         {
             var v = SafeAttr(el, attr);
             if (string.IsNullOrWhiteSpace(v)) continue;
-            results.Add(("Attr", "Loc.Attr(\"" + attr + "\", \"" + Escape(v) + "\")",
-                () => By.CssSelector("[" + attr + "=\"" + EscapeCss(v) + "\"]")));
+            results.Add(Build("attr", v, attr));
         }
 
-        // 4. aria-label
         var aria = SafeAttr(el, "aria-label");
         if (!string.IsNullOrWhiteSpace(aria))
-            results.Add(("Attr", "Loc.Attr(\"aria-label\", \"" + Escape(aria) + "\")",
-                () => By.CssSelector("[aria-label=\"" + EscapeCss(aria) + "\"]")));
+            results.Add(Build("attr", aria, "aria-label"));
 
-        // 5. visible text for clickable elements
         string? text = null;
         try { text = el.Text; } catch { text = null; }
         text = text?.Trim();
@@ -89,42 +83,30 @@ internal static class McpHelpers
             || string.Equals(SafeAttr(el, "type"), "submit", StringComparison.OrdinalIgnoreCase)
             || string.Equals(SafeAttr(el, "type"), "button", StringComparison.OrdinalIgnoreCase);
         if (clickable && !string.IsNullOrWhiteSpace(text))
-            results.Add(("Text", "Loc.Tag(\"" + tag + "\").Text(\"" + Escape(text) + "\")",
-                () => By.XPath("//" + tag + "[contains(normalize-space(text()), '" + EscapeXPath(text) + "')]")));
+            results.Add(TagText(tag, text!));
 
-        // 6. class combo (tag + all classes)
         var cls = SafeAttr(el, "class");
         if (!string.IsNullOrWhiteSpace(cls))
         {
             var tokens = cls.Split(new[] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).Distinct().ToList();
             if (tokens.Count > 0)
             {
-                var expr = "Loc.Tag(\"" + tag + "\").Class(\"" + Escape(string.Join(" ", tokens)) + "\")";
-                var cssSel = tag + string.Concat(tokens.Select(t => "." + CssIdent(t)));
-                results.Add(("Class", expr, () => By.CssSelector(cssSel)));
+                var classes = string.Join(" ", tokens);
+                results.Add(("Class",
+                    $"Loc.Tag({LocatorFactory.Literal(tag)}).Class({LocatorFactory.Literal(classes)})",
+                    Loc.Tag(tag).Class(classes)));
             }
         }
 
-        // 7. text for non-clickable elements with short text
         if (!clickable && !string.IsNullOrWhiteSpace(text) && text!.Length <= 60)
-            results.Add(("Text", "Loc.Tag(\"" + tag + "\").Text(\"" + Escape(text) + "\")",
-                () => By.XPath("//" + tag + "[contains(normalize-space(text()), '" + EscapeXPath(text) + "')]")));
+            results.Add(TagText(tag, text!));
 
-        // Dedupe by expression, preserving priority order.
         var seen = new HashSet<string>();
-        var uniqueCandidates = new List<(string strategy, string expression, Func<By> byFactory)>();
-        foreach (var c in results)
-        {
-            if (seen.Add(c.expression)) uniqueCandidates.Add(c);
-        }
-
         var suggestions = new List<LocatorSuggestion>();
-        foreach (var c in uniqueCandidates.Take(6))
+        foreach (var c in results.Where(c => seen.Add(c.Expression)).Take(6))
         {
-            int count = -1;
-            try { count = driver.FindElements(c.byFactory()).Count; }
-            catch { count = -1; }
-            suggestions.Add(new LocatorSuggestion(c.strategy, c.expression, count, count == 1));
+            int count = CountMatches(driver, c.Locator);
+            suggestions.Add(new LocatorSuggestion(c.Strategy, c.Expression, count, count == 1));
         }
 
         if (suggestions.Count == 0 || suggestions.All(s => !s.Unique))
@@ -134,10 +116,9 @@ internal static class McpHelpers
                 var css = GetCssPath(driver, el);
                 if (!string.IsNullOrWhiteSpace(css))
                 {
-                    int c = -1;
-                    try { c = driver.FindElements(By.CssSelector(css)).Count; } catch { c = -1; }
+                    int c = CountMatches(driver, Loc.Css(css));
                     if (c >= 1)
-                        suggestions.Add(new LocatorSuggestion("CssPath", "Loc.Css(\"" + Escape(css) + "\")", c, c == 1));
+                        suggestions.Add(new LocatorSuggestion("CssPath", $"Loc.Css({LocatorFactory.Literal(css)})", c, c == 1));
                 }
             }
             catch
@@ -154,6 +135,23 @@ internal static class McpHelpers
             .ThenBy(s => s.MatchCount < 0 ? int.MaxValue : s.MatchCount)
             .ToList();
         return ordered;
+    }
+
+    private static (string Strategy, string Expression, Locator Locator) Build(string strategy, string value, string? attributeName)
+    {
+        var built = LocatorFactory.Build(strategy, value, attributeName);
+        return (strategy, built.Expression, built.Locator);
+    }
+
+    private static (string Strategy, string Expression, Locator Locator) TagText(string tag, string text) =>
+        ("Text",
+            $"Loc.Tag({LocatorFactory.Literal(tag)}).Text({LocatorFactory.Literal(text)})",
+            Loc.Tag(tag).Text(text));
+
+    private static int CountMatches(IWebDriver driver, Locator locator)
+    {
+        try { return driver.FindElements(locator.ToBy()).Count; }
+        catch { return -1; }
     }
 
     private static Dictionary<string, string?> GetAllAttributes(IWebDriver driver, IWebElement el)
@@ -303,14 +301,6 @@ internal static class McpHelpers
         if (string.IsNullOrEmpty(s)) return string.Empty;
         return s.Length <= max ? s : s.Substring(0, max) + "...";
     }
-
-    private static string Escape(string s) => s.Replace("\\", "\\\\").Replace("\"", "\\\"");
-
-    private static string EscapeCss(string v) => v.Replace("\\", "\\\\").Replace("\"", "\\\"");
-
-    private static string EscapeXPath(string v) => v.Replace("'", "\\'");
-
-    private static string CssIdent(string v) => v;
 }
 
 public record LocatorSuggestion(string Strategy, string Expression, int MatchCount, bool Unique);

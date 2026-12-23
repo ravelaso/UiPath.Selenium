@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using OpenQA.Selenium;
 using ModelContextProtocol.Server;
+using Ravelaso.UiPath.Selenium.Core;
 
 namespace Ravelaso.UiPath.Selenium.Mcp.Tools;
 
@@ -16,12 +17,12 @@ public static class DiscoveryTools
         [Description("Attribute name when strategy=attr.")] string? attributeName = null)
     {
         var driver = session.Client.Driver;
-        By by;
-        try { by = BuildBy(strategy, value, attributeName); }
+        (Locator Locator, string Expression) built;
+        try { built = LocatorFactory.Build(strategy, value, attributeName); }
         catch (Exception ex) { return $"Error building locator: {ex.Message}"; }
 
         List<IWebElement> elements;
-        try { elements = McpHelpers.FindElementsDeep(driver, by); }
+        try { elements = McpHelpers.FindElementsDeep(driver, built.Locator.ToBy()); }
         catch (Exception ex) { return $"Find failed: {ex.Message}"; }
 
         var list = new List<Dictionary<string, object?>>();
@@ -30,7 +31,7 @@ public static class DiscoveryTools
             try { list.Add(McpHelpers.DescribeElement(driver, el)); } catch { /* skip stale */ }
         }
 
-        return McpHelpers.ToJson(new { strategy, value, count = elements.Count, returned = list.Count, elements = list });
+        return McpHelpers.ToJson(new { strategy, value, locator = built.Expression, count = elements.Count, returned = list.Count, elements = list });
     }
 
     [McpServerTool(ReadOnly = true), Description("Get detailed info for a single element located by strategy+value (first match).")]
@@ -41,33 +42,22 @@ public static class DiscoveryTools
         [Description("Attribute name when strategy=attr.")] string? attributeName = null)
     {
         var driver = session.Client.Driver;
-        By by;
-        try { by = BuildBy(strategy, value, attributeName); }
+        (Locator Locator, string Expression) built;
+        try { built = LocatorFactory.Build(strategy, value, attributeName); }
         catch (Exception ex) { return $"Error building locator: {ex.Message}"; }
 
         try
         {
-            var els = McpHelpers.FindElementsDeep(driver, by);
+            var els = McpHelpers.FindElementsDeep(driver, built.Locator.ToBy());
             if (els.Count == 0) throw new NoSuchElementException();
             var el = els[0];
             var info = McpHelpers.DescribeElement(driver, el);
-            // Add outerHTML snippet
-            try
-            {
-                var html = ((IJavaScriptExecutor)driver).ExecuteScript("return arguments[0].outerHTML;", el) as string;
-                if (html is not null)
-                    info["outerHtml"] = McpHelpers.Truncate(html, 1500);
-            }
-            catch
-            {
-                // ignored
-            }
-
+            info["locator"] = built.Expression;
             return McpHelpers.ToJson(info);
         }
         catch (NoSuchElementException)
         {
-            return McpHelpers.ToJson(new { found = false, strategy, value });
+            return McpHelpers.ToJson(new { found = false, strategy, value, locator = built.Expression });
         }
         catch (Exception ex)
         {
@@ -125,30 +115,9 @@ public static class DiscoveryTools
         [Description("Text to wait for (substring).")] string text,
         [Description("Timeout in seconds.")] int timeoutSeconds = 10)
     {
-        var driver = session.Client.Driver;
-        var by = By.XPath($"//*[not(self::script or self::style or self::noscript or self::template)][contains(normalize-space(text()), '{text.Replace("'", "\\'")}')]");
-
-        var end = DateTime.UtcNow.AddSeconds(timeoutSeconds);
-        while (DateTime.UtcNow < end)
-        {
-            try
-            {
-                var els = driver.FindElements(by);
-                if (els.Count > 0)
-                    return McpHelpers.ToJson(new { found = true, count = els.Count });
-            }
-            catch
-            {
-                // ignored
-            }
-
-            try { Thread.Sleep(250); }
-            catch
-            {
-                // ignored
-            }
-        }
-        return McpHelpers.ToJson(new { found = false, count = 0 });
+        var built = LocatorFactory.Build("text", text, null);
+        var found = session.Client.WaitFor(built.Locator, null, TimeSpan.FromSeconds(timeoutSeconds));
+        return McpHelpers.ToJson(new { found, locator = built.Expression });
     }
 
     [McpServerTool(ReadOnly = true), Description("Check whether an element exists. strategy+value locate it; returns true/false (no throw).")]
@@ -158,42 +127,11 @@ public static class DiscoveryTools
         [Description("Value to match.")] string value,
         [Description("Attribute name when strategy=attr.")] string? attributeName = null)
     {
-        var driver = session.Client.Driver;
-        By by;
-        try { by = BuildBy(strategy, value, attributeName); }
+        (Locator Locator, string Expression) built;
+        try { built = LocatorFactory.Build(strategy, value, attributeName); }
         catch (Exception ex) { return $"Error: {ex.Message}"; }
-        try
-        {
-            var els = McpHelpers.FindElementsDeep(driver, by);
-            return McpHelpers.ToJson(new { exists = els.Count > 0, count = els.Count });
-        }
-        catch (Exception ex) { return $"Error: {ex.Message}"; }
-    }
 
-    public static By BuildBy(string strategy, string value, string? attributeName)
-    {
-        return strategy.ToLowerInvariant() switch
-        {
-            "id" => By.Id(value),
-            "name" => By.Name(value),
-            "css" => By.CssSelector(value),
-            "xpath" => By.XPath(value),
-            "tag" => By.TagName(value),
-            "text" => By.XPath($"//*[not(self::script or self::style or self::noscript or self::template)][contains(normalize-space(text()), {Quote(value)})]"),
-            "class" => By.ClassName(value),
-            "attr" => string.IsNullOrWhiteSpace(attributeName)
-                ? throw new ArgumentException("attributeName required for attr strategy")
-                : By.CssSelector($"[{attributeName}=\"{EscapeCss(value)}\"]"),
-            _ => throw new ArgumentException($"Unknown strategy '{strategy}'")
-        };
+        var exists = session.Client.Exists(built.Locator);
+        return McpHelpers.ToJson(new { exists, locator = built.Expression });
     }
-
-    private static string Quote(string v)
-    {
-        if (!v.Contains('\'')) return $"'{v}'";
-        if (!v.Contains('"')) return $"\"{v}\"";
-        return $"'{v.Replace("'", "\\'")}'";
-    }
-
-    private static string EscapeCss(string v) => v.Replace("\\", "\\\\").Replace("\"", "\\\"");
 }

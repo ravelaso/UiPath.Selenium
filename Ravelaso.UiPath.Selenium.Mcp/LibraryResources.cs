@@ -68,18 +68,20 @@ using var client = new RavelasoWebClient(WebBrowser.Edge, options);
 client.Navigate(url);  client.GetUrl();  client.GetTitle();  client.GetPageSource();  client.Screenshot(path);
 
 == INTERACTION ==
-client.Click(locator);  client.Click(locator, timeout);
+Signature order for all methods: (target, beforeStepDelay?, timeout?). Pass timeout by name: timeout: TimeSpan.FromSeconds(n)
+client.Click(locator);  client.Click(locator, timeout: t);
+client.DoubleClick(locator);  client.Hover(locator);  client.HoverAndClick(button, hoverTarget);
 client.ClickJs(locator);  client.ClickHidden(locator, hoverTarget);
-client.Type(locator, text);  client.Type(locator, text, clear);
-client.Select(locator, option);  client.DoubleClick(locator);
+client.Type(locator, text);  client.Type(locator, text, clear: false);
+client.Select(locator, value);  client.SelectByIndex(locator, index);
 
 == READING ==
 client.GetText(locator);  client.GetAttribute(locator, attr);
 
 == WAITS & CHECKS ==
-client.WaitFor(locator, timeout);  client.WaitFor(anchor, timeout);
-client.Exists(locator);  client.Exists(locator, timeout);  client.Exists(anchor, timeout);
-client.IsDisplayed(locator, timeout);
+client.WaitFor(locator, timeout: t);  client.WaitFor(anchor, timeout: t);
+client.Exists(locator);  client.Exists(locator, timeout: t);  client.Exists(anchor, timeout: t);
+client.IsDisplayed(locator, timeout: t);
 
 == LOCATORS (Loc.*) ==
 Loc.Id(""x"")  Loc.Name(""x"")  Loc.Class(""cls"")  Loc.Tag(""button"")
@@ -89,11 +91,21 @@ Loc.Anchor(anchor).Find(target)  Loc.Anchor(a).Anchor(b).Find(target)
 
 == ANCHORS ==
 var el = Loc.Anchor(Loc.Text(""ref"")).Find(Loc.Tag(""button"").Class(""action""));
-client.Click(el);  client.WaitFor(el, timeout);  client.Exists(el, timeout);
+client.Click(el);  client.WaitFor(el, timeout: t);  client.Exists(el, timeout: t);
+client.ResolveAnchor(anchor);  // returns a Locator for the matched element
 
 == DOWNLOADS ==
-client.DownloadFile(button, path, delay, timeout);
-client.DownloadFromUrl(url, path, timeout);
+client.DownloadFile(button, path, overwrite: true);
+await client.DownloadFileAsync(button, path, cancellationToken: ct);
+
+== UPLOADS ==
+client.UploadFile(Loc.Css(""input[type='file']""), path);
+await client.UploadFileAsync(locator, path, cancellationToken: ct);
+
+== SHADOW DOM ==
+client.FindInShadowRoot(hostLocator, targetLocator);  client.ExistsInShadowRoot(host, target);
+client.ClickShadow(hostLocator, targetLocator);
+Note: the client also searches open shadow roots automatically for every method above.
 
 == SCROLLING ==
 client.Scroll(dir, amount);  client.Scroll(dir, amount, container);
@@ -106,12 +118,9 @@ client.ExtractTable(locator, options);  client.ExtractTable(locator, dataTable, 
 == ZOOM ==
 client.SetZoom(0.8);  client.ResetZoom();
 
-== SHADOW DOM ==
-Automatic — client searches light DOM + open shadow roots transparently.
-
 == NOTES ==
-- Locator implicitly converts to Selenium By.
+- Public methods accept Locator (Loc.*) or AnchorLocator only. Selenium By is internal to the library.
 - Use Loc.Id/Name/Attr for stable selectors; avoid fragile XPath.
-- WaitFor/Exists accept both Locator and AnchorLocator.
+- WaitFor/Exists/IsDisplayed accept both Locator and AnchorLocator where listed above.
 - GlobalDelay applies before each operation (configurable).";
 }

@@ -13,6 +13,18 @@ public partial class RavelasoWebClient
     /// Uploads a file using a locator. Tries BiDi first, then falls back to classic Selenium.
     /// </summary>
     public void UploadFile(
+        Locator locator,
+        string filePath,
+        bool makeVisible = true,
+        TimeSpan? beforeStepDelay = null)
+    {
+        if (locator == null)
+            throw new ArgumentNullException(nameof(locator));
+
+        UploadFile(locator.ToBy(), filePath, makeVisible, beforeStepDelay);
+    }
+
+    internal void UploadFile(
         By locator,
         string filePath,
         bool makeVisible = true,
@@ -25,7 +37,20 @@ public partial class RavelasoWebClient
     /// <summary>
     /// Uploads a file using a locator. Tries BiDi first, then falls back to classic Selenium.
     /// </summary>
-    public async Task UploadFileAsync(
+    public Task UploadFileAsync(
+        Locator locator,
+        string filePath,
+        bool makeVisible = true,
+        TimeSpan? beforeStepDelay = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (locator == null)
+            throw new ArgumentNullException(nameof(locator));
+
+        return UploadFileAsync(locator.ToBy(), filePath, makeVisible, beforeStepDelay, cancellationToken);
+    }
+
+    internal async Task UploadFileAsync(
         By locator,
         string filePath,
         bool makeVisible = true,

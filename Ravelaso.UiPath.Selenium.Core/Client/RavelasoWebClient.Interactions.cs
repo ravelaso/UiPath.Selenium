@@ -22,7 +22,36 @@ public partial class RavelasoWebClient
     /// client.Click(Loc.Tag("a").Attr("href", "/ap/"), TimeSpan.FromSeconds(30));
     /// </code>
     /// </example>
-    public void Click(By locator, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
+    public void Click(Locator locator, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
+    {
+        Click(locator.ToBy(), beforeStepDelay, timeout);
+    }
+
+    /// <summary>
+    /// Double-clicks an element located by the given locator.
+    /// Useful for grids (e.g., ag-grid) where double-clicking a row opens the detail page.
+    /// </summary>
+    /// <param name="locator">The element locator.</param>
+    /// <param name="beforeStepDelay">Optional delay before this operation. If null, uses GlobalDelay.</param>
+    /// <param name="timeout">Optional timeout override for this operation. If null, uses <see cref="ElementWaitTimeout"/>.</param>
+    /// <example>
+    /// <code>
+    /// // Double-click a resolved anchor cell
+    /// var cell = Loc.Anchor(Loc.Tag("span").Text("139121_779639"))
+    ///     .Find(Loc.Tag("span").Text("90.00"))
+    ///     .Resolve(client);
+    /// client.DoubleClick(cell);
+    ///
+    /// // Double-click by locator
+    /// client.DoubleClick(Loc.Tag("span").Text("187.30"));
+    /// </code>
+    /// </example>
+    public void DoubleClick(Locator locator, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
+    {
+        DoubleClick(locator.ToBy(), beforeStepDelay, timeout);
+    }
+
+    internal void Click(By locator, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
     {
         BeforeStep(beforeStepDelay);
         RavelasoLog.Info($"Click: {locator}");
@@ -39,38 +68,11 @@ public partial class RavelasoWebClient
         }
     }
 
-    /// <summary>
-    /// Double-clicks an element located by the given locator.
-    /// Useful for grids (e.g., ag-grid) where double-clicking a row opens the detail page.
-    /// </summary>
-    /// <param name="locator">The element locator.</param>
-    /// <param name="beforeStepDelay">Optional delay before this operation. If null, uses GlobalDelay.</param>
-/// <param name="timeout">Optional timeout override for this operation. If null, uses <see cref="ElementWaitTimeout"/>.</param>
-    /// <example>
-    /// <code>
-    /// // Double-click a resolved anchor cell
-    /// var cell = client.CreateAnchor(Loc.Tag("span").Text("139121_779639"))
-    ///     .Find(Loc.Tag("span").Text("90.00"))
-    ///     .Resolve();
-    /// client.DoubleClick(cell);
-    ///
-    /// // Double-click by locator
-    /// client.DoubleClick(Loc.Tag("span").Text("187.30"));
-    /// </code>
-    /// </example>
-    public void DoubleClick(By locator, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
+    internal void DoubleClick(By locator, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
     {
         BeforeStep(beforeStepDelay);
         var element = WaitElement(locator, timeout);
         new Actions(_driver).DoubleClick(element).Perform();
-    }
-
-    /// <summary>
-    /// Double-clicks an element (Locator overload).
-    /// </summary>
-    public void DoubleClick(Locator locator, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
-    {
-        DoubleClick(locator.ToBy(), timeout);
     }
 
     /// <summary>
@@ -90,7 +92,35 @@ public partial class RavelasoWebClient
     /// client.Type(Loc.Id("search"), "query", clear: false);
     /// </code>
     /// </example>
-    public void Type(By locator, string text, bool clear = true, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
+    public void Type(Locator locator, string text, bool clear = true, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
+    {
+        Type(locator.ToBy(), text, clear, beforeStepDelay, timeout);
+    }
+
+    /// <summary>
+    /// Gets the visible text of an element.
+    /// </summary>
+    /// <param name="locator">The element locator.</param>
+    /// <param name="beforeStepDelay">Optional delay before this operation. If null, uses GlobalDelay.</param>
+    /// <param name="timeout">Optional timeout override for this operation. If null, uses <see cref="ElementWaitTimeout"/>.</param>
+    public string GetText(Locator locator, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
+    {
+        return GetText(locator.ToBy(), beforeStepDelay, timeout);
+    }
+
+    /// <summary>
+    /// Gets the value of a specific attribute on an element.
+    /// </summary>
+    /// <param name="locator">The element locator.</param>
+    /// <param name="attributeName">The attribute name (e.g., "value", "href", "data-id").</param>
+    /// <param name="beforeStepDelay">Optional delay before this operation. If null, uses GlobalDelay.</param>
+    /// <param name="timeout">Optional timeout override for this operation. If null, uses <see cref="ElementWaitTimeout"/>.</param>
+    public string? GetAttribute(Locator locator, string attributeName, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
+    {
+        return GetAttribute(locator.ToBy(), attributeName, beforeStepDelay, timeout);
+    }
+
+    internal void Type(By locator, string text, bool clear = true, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
     {
         BeforeStep(beforeStepDelay);
         RavelasoLog.Info($"Type into {locator} ({text.Length} characters, clear: {clear})");
@@ -133,7 +163,7 @@ public partial class RavelasoWebClient
     /// var msg = client.GetText(Loc.Id("status"), TimeSpan.FromSeconds(15));
     /// </code>
     /// </example>
-    public string GetText(By locator, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
+    internal string GetText(By locator, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
     {
         BeforeStep(beforeStepDelay);
         return WaitElement(locator, timeout).Text;
@@ -155,7 +185,7 @@ public partial class RavelasoWebClient
     /// var val = client.GetAttribute(Loc.Id("username"), "value");
     /// </code>
     /// </example>
-    public string? GetAttribute(By locator, string attributeName, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
+    internal string? GetAttribute(By locator, string attributeName, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
     {
         BeforeStep(beforeStepDelay);
         return WaitElement(locator, timeout).GetAttribute(attributeName);
@@ -175,7 +205,7 @@ public partial class RavelasoWebClient
     /// client.ClickJs(Loc.Tag("button").Attr("data-t-id", "clear-datepicker"));
     /// </code>
     /// </example>
-    public void Hover(By locator, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
+    internal void Hover(By locator, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
     {
         BeforeStep(beforeStepDelay);
         var element = WaitElement(locator, timeout);
@@ -190,7 +220,7 @@ public partial class RavelasoWebClient
     /// <param name="timeout">Optional timeout override for this operation. If null, uses <see cref="ElementWaitTimeout"/>.</param>
     public void Hover(Locator locator, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
     {
-        Hover(locator.ToBy(), timeout);
+        Hover(locator.ToBy(), beforeStepDelay, timeout);
     }
 
     /// <summary>
@@ -240,13 +270,13 @@ public partial class RavelasoWebClient
     public void HoverAndClick(Locator buttonLocator, Locator? hoverTarget = null, TimeSpan? beforeStepDelay = null,
         TimeSpan? timeout = null)
     {
-        HoverAndClick(buttonLocator.ToBy(), hoverTarget?.ToBy()!, timeout);
+        HoverAndClick(buttonLocator.ToBy(), hoverTarget?.ToBy()!, beforeStepDelay, timeout);
     }
 
     /// <summary>
     /// Hovers and clicks (IWebElement hover target overload).
     /// </summary>
-    public void HoverAndClick(By buttonLocator, IWebElement hoverTarget, TimeSpan? beforeStepDelay = null,
+    internal void HoverAndClick(By buttonLocator, IWebElement hoverTarget, TimeSpan? beforeStepDelay = null,
         TimeSpan? timeout = null)
     {
         BeforeStep(beforeStepDelay);
@@ -392,7 +422,7 @@ public partial class RavelasoWebClient
     ///
     /// </code>
     /// </example>
-    public void ClickJs(By locator, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
+    internal void ClickJs(By locator, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
     {
         BeforeStep(beforeStepDelay);
         var wait = timeout ?? ElementWaitTimeout;
@@ -526,7 +556,7 @@ public partial class RavelasoWebClient
     /// <param name="timeout">Optional timeout override for this operation. If null, uses <see cref="ElementWaitTimeout"/>.</param>
     public void ClickJs(Locator locator, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
     {
-        ClickJs(locator.ToBy(), timeout);
+        ClickJs(locator.ToBy(), beforeStepDelay, timeout);
     }
 
     /// <summary>
@@ -540,7 +570,7 @@ public partial class RavelasoWebClient
     /// <param name="hoverTarget">Optional locator of the element to hover to reveal <paramref name="locator"/>.</param>
     /// <param name="beforeStepDelay">Optional delay before this operation. If null, uses GlobalDelay.</param>
     /// <param name="timeout">Optional timeout override for this operation. If null, uses <see cref="ElementWaitTimeout"/>.</param>
-    public void ClickHidden(By locator, By? hoverTarget = null, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
+    internal void ClickHidden(By locator, By? hoverTarget = null, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
     {
         BeforeStep(beforeStepDelay);
         var js = (IJavaScriptExecutor)_driver;
@@ -708,15 +738,15 @@ public partial class RavelasoWebClient
     /// <summary>
     /// Clicks a hidden/intercepted element (Locator overload).
     /// </summary>
-    public void ClickHidden(Locator locator, Locator? hoverTarget = null, TimeSpan? timeout = null)
+    public void ClickHidden(Locator locator, Locator? hoverTarget = null, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
     {
-        ClickHidden(locator.ToBy(), hoverTarget?.ToBy(), timeout);
+        ClickHidden(locator.ToBy(), hoverTarget?.ToBy(), beforeStepDelay, timeout);
     }
 
     /// <summary>
     /// Clicks a hidden/intercepted element (IWebElement hover target overload).
     /// </summary>
-    public void ClickHidden(By locator, IWebElement hoverTarget, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
+    internal void ClickHidden(By locator, IWebElement hoverTarget, TimeSpan? beforeStepDelay = null, TimeSpan? timeout = null)
     {
         BeforeStep(beforeStepDelay);
         try

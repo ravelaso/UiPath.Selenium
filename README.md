@@ -110,6 +110,8 @@ if (client.WaitFor(Loc.Id("results"), null, TimeSpan.FromSeconds(10)))
 client.Dispose();
 ```
 
+Element methods take a `Loc` locator or an anchor (`Loc.Anchor(...)`). Selenium's `By` is internal to the library. Pass `timeout:` by name, because the second positional parameter is `beforeStepDelay`.
+
 ### Attach to an already running browser
 
 ```csharp
@@ -222,7 +224,7 @@ var client = new RavelasoWebClient(WebBrowser.Edge, options);
 
 Supported browsers: Chrome, Edge, Firefox (Not fully tested)
 
-Download options (`fileWatcherTimeout`, `overwrite`) and logging details are in [Quick Start Examples](docs/QUICKSTART.md), sections 11 and 17.
+Download options (`fileWatcherTimeout`, `overwrite`) are in the Downloads section, and logging is in the Logging section of [Quick Start Examples](docs/QUICKSTART.md).
 
 ---
 
